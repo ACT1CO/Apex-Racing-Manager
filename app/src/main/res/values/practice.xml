@@ -1,0 +1,28 @@
+<resources>
+    <string name="setup_title">Свободная практика</string>
+    <string-array name="wings">
+        <item>Малый прижим</item>
+        <item>Баланс</item>
+        <item>Большой прижим</item>
+    </string-array>
+    <string-array name="wing_desc">
+        <item>Больше скорости на прямых. Сложнее удерживать темп в поворотах.</item>
+        <item>Базовые настройки команды.</item>
+        <item>Быстрее в поворотах. На прямых выше сопротивление.</item>
+    </string-array>
+    <string name="practice_intro">Оба пилота проехали по чистому кругу на каждом варианте крыльев. Топливо и сцепление одинаковые. Сравните времена и выберите настройку до конца этапа.</string>
+    <string name="practice_link">Практика   /   Настройка крыльев</string>
+    <string name="practice_cta">Применить и вернуться</string>
+    <string name="practice_hint">Бесплатный тест трёх вариантов. Текущий выбор — %1$s.</string>
+    <string name="practice_note">После улучшения болида или тренировки прогноз пересчитывается.</string>
+    <string name="practice_best">Быстрее в среднем на %1$.3f с</string>
+    <string name="practice_gap">Среднее отставание   +%1$.3f с</string>
+    <string name="practice_mean">Лучшее среднее   ·   %1$s</string>
+    <string name="active_setup">✓   %1$s</string>
+    <string name="pre_race">Начать гонку   ·   ×%1$d</string>
+    <string name="team_hud">%1$s  %2$d%%    ·    ERS %3$d%%</string>
+    <string name="to_ahead">До P%1$d   ·   %2$d м</string>
+    <string name="pit_info">%1$s   ·   %2$s</string>
+    <string name="pre_hint">Нажмите на пилота внизу, чтобы изменить тактику</string>
+    <string name="race_res">Продолжить   ·   ×%1$d</string>
+</resources>

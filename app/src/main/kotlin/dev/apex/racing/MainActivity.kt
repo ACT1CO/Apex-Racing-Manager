@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -20,7 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import dev.apex.sim.Race
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.text.style.TextAlign
 
 private val palette=darkColorScheme(
     background=Color(BG), surface=Color(SHEET), surfaceVariant=Color(FIELD),
@@ -30,134 +30,76 @@ private val palette=darkColorScheme(
 private val tile=RoundedCornerShape(14.dp)
 
 class MainActivity:ComponentActivity() {
-    private lateinit var game:Game
-    private var race by mutableStateOf<Race?>(null)
+    private lateinit var director:Director
+    private var revision by mutableIntStateOf(0)
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
-        game=Game(this)
+        director=Director(this,savedInstanceState){revision++}
         setContent {
+            val model=remember(revision){director.view()}
+            val canGoBack=model.page!=Page.HOME && (model.page!=Page.PICK || director.game.cup!=null)
+            BackHandler(enabled=canGoBack){director.back()}
             MaterialTheme(colorScheme=palette) {
                 Surface(color=Color(BG),modifier=Modifier.fillMaxSize()) {
-                    val current=race
-                    Column(Modifier.safeDrawingPadding().widthIn(max=640.dp).padding(horizontal=16.dp)) {
-                        Brand()
-                        if(current!=null && current.finished) {
-                            Results(current,game) { game.clear(); race=null }
-                        } else {
-                            Weekend(game,current) { resume -> game.launch(this@MainActivity,resume) }
+                    Box(Modifier.safeDrawingPadding(),contentAlignment=Alignment.TopCenter) {
+                        Column(Modifier.widthIn(max=640.dp).fillMaxHeight().padding(horizontal=13.dp)) {
+                            Row(Modifier.fillMaxWidth().height(50.dp),verticalAlignment=Alignment.CenterVertically) {
+                                if(canGoBack && model.page!=Page.AUTO)
+                                    TextButton({director.back()}){Text("‹",color=Color.White,fontSize=24.sp)}
+                                Text(stringResource(R.string.brand),fontStyle=FontStyle.Italic,
+                                    fontWeight=FontWeight.Black,fontSize=25.sp,color=Color(RED))
+                                Spacer(Modifier.width(10.dp))
+                                Text(stringResource(R.string.subbrand),fontWeight=FontWeight.Bold,
+                                    letterSpacing=1.2.sp,fontSize=11.sp,color=Color(MUTE),modifier=Modifier.weight(1f))
+                                Text("2026",color=Color.White,fontWeight=FontWeight.Black)
+                            }
+                            key(model.page) {
+                                LazyColumn(modifier=Modifier.weight(1f).fillMaxWidth(),
+                                    contentPadding=PaddingValues(vertical=10.dp),
+                                    verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                                    items(model.content){b->
+                                        val d=b.poster
+                                        if(d!=null) AndroidView(factory={Poster(director.game)},update={it.driver=d},
+                                            modifier=Modifier.fillMaxWidth().height(201.dp))
+                                        else Cards(b.cells)
+                                    }
+                                    if(model.page==Page.AUTO)item {LinearProgressIndicator(Modifier.fillMaxWidth())}
+                                }
+                            }
+                            model.next?.let{Cards(listOf(it));Spacer(Modifier.height(6.dp))}
+                            if(model.nav.isNotEmpty())Cards(model.nav)
+                            Spacer(Modifier.height(6.dp))
                         }
                     }
                 }
             }
         }
     }
-    override fun onResume() {super.onResume();race=game.saved()}
-}
-
-@Composable
-private fun Brand() {
-    Row(Modifier.fillMaxWidth().padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) {
-        Text(stringResource(R.string.brand),fontStyle=FontStyle.Italic,
-            fontWeight=FontWeight.Black,fontSize=28.sp,color=Color(RED))
-        Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.subbrand),fontWeight=FontWeight.Bold,
-            letterSpacing=1.6.sp,fontSize=11.sp,color=Color(MUTE))
-        Spacer(Modifier.weight(1f))
-        Text("2026",color=Color.White,fontWeight=FontWeight.Black)
-    }
-}
-
-@Composable
-private fun Choice(caption:String,selected:Boolean,onClick:()->Unit) {
-    val tint by animateColorAsState(if(selected) Color(0xff174358) else Color(FIELD),label="choice")
-    Surface(onClick=onClick,color=tint,shape=tile) {
-        Box(Modifier.fillMaxWidth().height(48.dp),contentAlignment=Alignment.Center) {
-            Text(caption,color=if(selected)Color(BLUE) else Color.White,fontWeight=FontWeight.Bold)
-        }
-    }
+    override fun onResume(){super.onResume();director.resume()}
+    override fun onSaveInstanceState(outState:Bundle){director.store(outState);super.onSaveInstanceState(outState)}
+    override fun onDestroy(){director.dispose();super.onDestroy()}
 }
 @Composable
-private fun Weekend(game:Game, saved:Race?, launch:(Boolean)->Unit) {
-    var team by rememberSaveable {mutableIntStateOf(game.team)}
-    var laps by rememberSaveable {mutableIntStateOf(game.laps)}
-    var fps by rememberSaveable {mutableIntStateOf(game.fps)}
-    var confirm by remember {mutableStateOf(false)}
-    val drivers=remember(team){game.grid.filter {it.teamId==team}}
-    val leader=drivers.first()
-    fun enter(resume:Boolean) {
-        game.fps=fps
-        if(!resume){game.team=team;game.laps=laps}
-        launch(resume)
-    }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom=18.dp),
-        verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        AndroidView(factory={Poster(game)},update={it.driver=leader},
-            modifier=Modifier.fillMaxWidth().height(218.dp))
-        if(saved!=null) {
-            Button(onClick={enter(true)},shape=tile,modifier=Modifier.fillMaxWidth().height(52.dp)){
-                Text(stringResource(R.string.resume)+"   ·   "+stringResource(R.string.lap,saved.lap,saved.laps))
-            }
-        }
-        Text(stringResource(R.string.team),color=Color(MUTE),fontSize=13.sp)
-        Card(shape=tile,colors=CardDefaults.cardColors(containerColor=Color(SHEET))) {
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
-                TextButton(onClick={team=(team+10)%11}){Text("‹",color=Color.White,fontSize=26.sp)}
-                Text(leader.team,fontWeight=FontWeight.Black,fontSize=20.sp,color=Color(leader.color))
-                TextButton(onClick={team=(team+1)%11}){Text("›",color=Color.White,fontSize=26.sp)}
-            }
-            Row(Modifier.fillMaxWidth().padding(bottom=14.dp),horizontalArrangement=Arrangement.SpaceEvenly) {
-                drivers.forEach { Text("#${it.number}  ${it.name}",fontSize=14.sp,fontWeight=FontWeight.Medium) }
-            }
-        }
-        Text(stringResource(R.string.distance),color=Color(MUTE),fontSize=13.sp)
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            Box(Modifier.weight(1f)){Choice(stringResource(R.string.short_race),laps==3){laps=3}}
-            Box(Modifier.weight(1f)){Choice(stringResource(R.string.long_race),laps==44){laps=44}}
-        }
-        Button(onClick={if(saved!=null)confirm=true else enter(false)},
-            colors=ButtonDefaults.buttonColors(containerColor=if(saved==null) Color(RED) else Color(FIELD)),
-            shape=tile,modifier=Modifier.fillMaxWidth().height(54.dp)) {
-            Text(stringResource(R.string.go),fontSize=17.sp,fontWeight=FontWeight.Bold)
-        }
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            Text(stringResource(R.string.note),modifier=Modifier.weight(1f),fontSize=11.sp,
-                lineHeight=14.sp,color=Color(MUTE))
-            TextButton(onClick={fps=90-fps}){Text(stringResource(R.string.frames,fps),color=Color(BLUE))}
-        }
-    }
-    if(confirm) AlertDialog(
-        onDismissRequest={confirm=false},
-        title={Text(stringResource(R.string.confirm))},
-        confirmButton={TextButton(onClick={confirm=false;enter(false)}){Text(stringResource(R.string.go))}},
-        dismissButton={TextButton(onClick={confirm=false}){Text(stringResource(R.string.cancel))}}
-    )
-}
-
-@Composable
-private fun ColumnScope.Results(race:Race,game:Game,again:()->Unit) {
-    Text(stringResource(R.string.summary),fontSize=27.sp,fontWeight=FontWeight.Black)
-    Text(stringResource(R.string.event)+"  ·  "+stringResource(R.string.lap,race.lap,race.laps),color=Color(MUTE))
-    Row(Modifier.fillMaxWidth().padding(vertical=12.dp),horizontalArrangement=Arrangement.SpaceBetween) {
-        Text(stringResource(R.string.pilot),fontSize=12.sp,color=Color(MUTE))
-        Text(stringResource(R.string.best)+"     "+stringResource(R.string.time),fontSize=12.sp,color=Color(MUTE))
-    }
-    LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-        items(race.order,key={it.driver.number}) { c ->
-            val driver=c.driver
-            val selected=game.prefs.getInt("team",2)==driver.teamId
-            Row(Modifier.fillMaxWidth().background(if(selected)Color(FIELD) else Color(SHEET),tile)
-                .padding(horizontal=10.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
-                Text(c.rank.toString(),Modifier.width(27.dp),fontWeight=FontWeight.Black)
-                Column(Modifier.weight(1f)) {
-                    Text(driver.name,fontSize=14.sp,color=Color(driver.color),fontWeight=FontWeight.Bold)
-                    Text(driver.team,fontSize=10.sp,color=Color(MUTE))
+private fun Cards(cells:List<Cell>) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+        for(c in cells) {
+            val fill by animateColorAsState(Color(c.fill),label="tile")
+            val small=cells.size>=3
+            val center=small || c.weight==1f && (cells.size==2 || c.action!=null && c.detail.isEmpty())
+            val act=c.action
+            val mod=Modifier.weight(c.weight).fillMaxHeight().heightIn(min=if(c.fill==BG)20.dp else 48.dp)
+            val text:@Composable ()->Unit={
+                Column(Modifier.fillMaxWidth().padding(horizontal=if(small)4.dp else 11.dp,
+                    vertical=if(c.fill==BG)3.dp else 11.dp),verticalArrangement=Arrangement.Center,
+                    horizontalAlignment=if(center)Alignment.CenterHorizontally else Alignment.Start) {
+                    if(c.title.isNotEmpty()) Text(c.title,fontWeight=FontWeight.Bold,color=Color(c.color),
+                        fontSize=c.size.sp,lineHeight=(c.size+4).sp,textAlign=if(center)TextAlign.Center else TextAlign.Start)
+                    if(c.detail.isNotEmpty())Text(c.detail,color=Color(0xffb5c2d4),fontSize=13.sp,lineHeight=18.sp,
+                        textAlign=if(center)TextAlign.Center else TextAlign.Start)
                 }
-                Text(stamp(c.best),Modifier.width(83.dp),fontSize=12.sp,color=Color(MUTE))
-                Text(resultText(race,c,game.context),fontSize=13.sp,fontWeight=FontWeight.Medium)
             }
+            if(act==null)Surface(modifier=mod,shape=tile,color=fill,content=text)
+            else Surface(onClick=act,modifier=mod,shape=tile,color=fill,content=text)
         }
-    }
-    Button(onClick=again,shape=tile,modifier=Modifier.fillMaxWidth().padding(vertical=10.dp)){
-        Text(stringResource(R.string.new_event))
     }
 }

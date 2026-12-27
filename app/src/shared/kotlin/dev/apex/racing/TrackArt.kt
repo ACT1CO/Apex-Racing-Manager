@@ -50,10 +50,9 @@ class TrackArt(val track:Circuit, physics:Dynamics) {
         val p=track.pit
         for(i in p.entry.toInt()..p.exit.toInt() step 2) {
             val s=i.toDouble()
-            // The hairpin is narrower on the inside. Keep the pit road clear of the main surface.
             val offset=p.lateral(s)
             pit.to(s,offset,i==p.entry.toInt())
-            if(s in -85.0..270.0) pitEdge.to(s,offset+4,s< -83)
+            if(s>=p.entry+p.blend && s<=p.exit-p.blend) pitEdge.to(s,offset+sign(p.offset)*4,pitEdge.isEmpty)
         }
         for(i in -7..6) {
             stripe.to(0.0,i.toDouble(),true); stripe.to(0.0,i+0.5)

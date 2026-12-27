@@ -19,7 +19,7 @@ function Invoke-KotlinBuild([string[]]$sources,[string[]]$deps,[string]$output) 
 $game=@('simulation/src/main/kotlin')
 if(Test-Path 'rendering/src/main/kotlin') { $game+='rendering/src/main/kotlin' }
 if (!$ApkOnly) {
-    $cases=@('dev.apex.sim.RaceTest')
+    $cases=@('dev.apex.sim.RaceTest','dev.apex.sim.CupTest')
     $sources=$game+@('simulation/src/test/kotlin')
     if(Test-Path 'rendering/src/test/kotlin') { $sources+='rendering/src/test/kotlin'; $cases+='dev.apex.scene.SceneTest' }
     Invoke-KotlinBuild $sources ($libs+$tests) "$out\tests.jar"
@@ -32,7 +32,7 @@ $android=Join-Path $env:ANDROID_HOME 'platforms\android-36\android.jar'
 $gen=Join-Path $out 'gen'
 $classes=Join-Path $out 'classes'
 New-Item -ItemType Directory -Force $gen,$classes | Out-Null
-$manifest=(Get-Content -Raw -Encoding utf8 -LiteralPath 'app/src/main/AndroidManifest.xml').Replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">','<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apex.racing.preview" android:versionCode="2" android:versionName="0.1.1-preview"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>')
+$manifest=(Get-Content -Raw -Encoding utf8 -LiteralPath 'app/src/main/AndroidManifest.xml').Replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">','<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apex.racing.preview" android:versionCode="3" android:versionName="0.2.0-preview"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>')
 [IO.File]::WriteAllText("$out\AndroidManifest.xml",$manifest)
 & "$bt\aapt2.exe" compile --dir app/src/main/res -o "$out\res.zip"
 Confirm-Step "Resources"
@@ -68,11 +68,15 @@ try {
         & keytool -genkeypair -keystore local-debug.jks -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=Android Debug,O=Android,C=US'
         Confirm-Step "Debug signature"
     }
-    $apk=Join-Path (Split-Path -Parent $PSScriptRoot) 'Apex-Spa-Preview.apk'
+    $downloads=Join-Path $root 'downloads'
+    New-Item -ItemType Directory -Force $downloads | Out-Null
+    $apk=Join-Path $downloads 'Apex-Spa-Preview.apk'
     & java -jar "$bt\lib\apksigner.jar" sign --ks $signingKey --ks-pass pass:android --out $apk aligned.apk
     Confirm-Step "Sign"
     & java -jar "$bt\lib\apksigner.jar" verify --verbose $apk
     Confirm-Step "Verify"
     & "$bt\aapt2.exe" dump badging $apk | Select-String -Pattern "package:|sdkVersion|launchable-activity|targetSdkVersion"
     Confirm-Step "Manifest"
+    $hash=(Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText("$apk.sha256","$hash  Apex-Spa-Preview.apk`n",[Text.UTF8Encoding]::new($false))
 } finally {Pop-Location}

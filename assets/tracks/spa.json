@@ -5,7 +5,7 @@
   "verified":["length","sectors","laps","raceDistance","turnCount"],
   "estimated":["knots","width","elevation","passing","pit","grip","wear","turnStations"],
   "turnStations":[401,1071,1168,1319,2410,2522,2685,3062,3315,3841,4088,4510,4683,4966,5170,5923,6233,6757,6815],
-  "laps":44,"raceDistance":308052,"length":7004,"startOffset":124,
+  "laps":44,"raceDistance":308054,"length":7004,"startOffset":122,
   "sectors":[0,2254,5074],"turnCount":19,"spacing":2.5,
   "columns":["planX","planY","relativeElevationMetres","widthMetres","grip","wear"],
   "knots":[
@@ -37,6 +37,6 @@
     [560,648.5,29,14,1,1],[574,649,29,14,1,1],[581,645,29,14,1,1],
     [581,636,29,14,1,1],[562,605,30,15,1,1]
   ],
-  "pit":{"entry":-178,"exit":642,"box":68,"offset":16,"blend":82},
+  "pit":{"entry":-178,"exit":324,"box":68,"offset":16,"blend":82},
   "passing":[[-110,345],[540,800],[1230,2350],[2750,2860],[5290,6030],[6150,6710]]
 }

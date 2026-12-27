@@ -30,15 +30,22 @@ class Dynamics(val track: Circuit) {
             (1-distance/64.0).coerceIn(0.0,1.0)*(1-abs(c.d-lead.d)/4.0).coerceIn(0.0,1.0)
         val v = c.v
         val mass = 770.0+c.fuel
-        val drive = (790000 + 3700*(c.driver.power-90)) / max(30.0,v)
+        val st=c.strategy
+        val power=when {
+            !st.enabled -> 1.0
+            c.fuel<=0 -> 0.34
+            st.lift -> 0.75
+            else -> st.fuelMode.power+st.bonus
+        }
+        val drive = power* (790000 + 3700*(c.driver.power-90)) / max(30.0,v)
         val drag = 0.84*v*v*(1-0.18*wake)
-        val acc = min(13.9+0.0012*v*v, (drive-drag)/mass)-9.81*section.slope
+        val acc = min(13.9*min(1.05,power)+0.0012*v*v, (drive-drag)/mass)-9.81*section.slope
         val pace = 1.0 + (c.driver.skill-92)*0.0019 + c.form
-        val grip = (1-0.022*wake-0.003*abs(c.d-section.ideal)) * pace
-        val top = 94.2+(c.driver.power-90)*0.28 + 3.8*wake + c.form*80
+        val grip = (1-0.022*wake-0.003*abs(c.d-section.ideal)) * pace * st.grip
+        val top = 94.2+(c.driver.power-90)*0.28 + 3.8*wake + c.form*80 + (power-1)*23 + (st.grip-1)*39
         var goal = min(top,target(c.s+v*dt+1.5)*grip)
         if (lead!=null && abs(lead.d-c.d)<3.05) {
-            val clear = max(0.0,distance-8.6)
+            val clear = max(0.0,distance-11.2)
             goal = min(goal, lead.v + clear*0.72)
         }
         val brake = 27.0 + v*v*0.0029
@@ -56,10 +63,10 @@ object Decisions {
         c.action = Action.LINE
         if (lead != null) {
             c.action = Action.CHASE
-            if (ahead<8.5) {
+            if (ahead<10.7) {
                 target = c.d
                 c.action = Action.SIDE_BY_SIDE
-            } else if (ahead<42 && (section.passing || c.v-lead.v>1.8 || c.commit>0)) {
+            } else if (ahead<42 && (!c.strategy.lift && (section.passing || c.v-lead.v>1.8 || c.commit>0))) {
                 if (c.commit<=0) {
                     c.side = when {
                         lead.d>1.1 -> -1

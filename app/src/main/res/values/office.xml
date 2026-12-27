@@ -1,0 +1,161 @@
+<resources>
+    <string-array name="tabs">
+        <item>Штаб</item>
+        <item>Гараж</item>
+        <item>Этапы</item>
+        <item>Зачёт</item>
+        <item>Ещё</item>
+    </string-array>
+    <string name="cup_title">Кубок APEX</string>
+    <string name="cup_intro">Возглавьте команду на шести трассах 2026 года. Набирайте очки двумя пилотами и выполните цель совета директоров.</string>
+    <string name="choose_team">Выберите команду</string>
+    <string name="goal">Цель сезона   ·   топ-%1$d в Кубке конструкторов</string>
+    <string name="team_goal">Финиш в топ-%1$d</string>
+    <string name="pick">Возглавить %1$s</string>
+    <string name="next_team">›</string>
+    <string name="prev_team">‹</string>
+    <string name="quick_label">Быстрая гонка   ·   Спа</string>
+    <string name="quick_hint">Отдельный заезд на стартовой решётке Гран-при Бельгии. Без пит-стопов и управления командой. Карьера сохранится.</string>
+    <string name="back_home">‹   Вернуться</string>
+    <string name="season">Сезон %1$d   /   Этап %2$d из 6</string>
+    <string name="money">%1$.2f млн €</string>
+    <string name="balance">БЮДЖЕТ</string>
+    <string name="score">ОЧКИ</string>
+    <string name="rank">МЕСТО</string>
+    <string name="round_goal">Цель этапа</string>
+    <string name="bonus">Хотя бы один пилот в топ-%1$d принесёт ещё %2$s от спонсора.</string>
+    <string name="how_to">Как играть</string>
+    <string name="first_hint">Сначала улучшите машину или пилота в гараже. Затем проведите квалификацию и выберите шины. Один пит-стоп на 6 кругов уже запланирован.</string>
+    <string name="to_garage">В гараж   →</string>
+    <string name="qualify">Провести квалификацию</string>
+    <string name="to_plan">К стратегии   →</string>
+    <string name="last_result">%1$s   ·   +%2$d очк.</string>
+    <string name="last_detail">%1$s   P%2$d     /     %3$s   P%4$d</string>
+    <string name="race_done">Итоги этапа   →</string>
+    <string name="continue_run">Продолжить   ·   круг %1$d из %2$d</string>
+    <string name="managed">Старт   ·   6 кругов</string>
+    <string name="auto">Рассчитать до финиша</string>
+    <string name="auto_hint">Движок проедет оставшиеся круги по текущим настройкам без остановок на радио.</string>
+    <string name="confirm_auto">Завершить этап автоматически?</string>
+    <string name="garage">Гараж</string>
+    <string name="garage_rule">До квалификации доступна одна работа. Улучшение останется на следующие этапы. Можно сэкономить и пропустить работу.</string>
+    <string name="garage_lock">Настройки зафиксированы до следующего этапа.</string>
+    <string name="done_work">Работа завершена. Следующее улучшение станет доступно после гонки.</string>
+    <string name="level">Ур. %1$d из 4</string>
+    <string name="maxed">Максимум</string>
+    <string name="short_cash">Не хватает %1$s</string>
+    <string-array name="upgrades">
+        <item>Двигатель</item>
+        <item>Аэродинамика</item>
+        <item>Подвеска</item>
+        <item>Бригада механиков</item>
+        <item>Тренировка</item>
+        <item>Тренировка</item>
+    </string-array>
+    <string-array name="effects">
+        <item>+4 к мощности обеих машин. Выше скорость на прямых.</item>
+        <item>+3 к темпу обоих пилотов в поворотах.</item>
+        <item>На 6% меньше износа на круг для обеих машин.</item>
+        <item>Смена шин быстрее на 0,32 с.</item>
+        <item>+4 к личному темпу в поворотах.</item>
+        <item>+4 к личному темпу в поворотах.</item>
+    </string-array>
+    <string name="buy">Улучшить</string>
+    <string name="buy_title">%1$s за %2$s?</string>
+    <string name="left_over">После оплаты останется %1$s. Это единственная работа на этапе.</string>
+    <string name="crew_title">Пилоты</string>
+    <string name="rating">Темп %1$d   ·   Мотор %2$d</string>
+    <string name="partners">Спонсор этапа</string>
+    <string name="fixed_pay">%1$s сразу после финиша. Ещё %2$s за топ-%3$d.</string>
+    <string-array name="contracts">
+        <item>Гарантия</item>
+        <item>За результат</item>
+    </string-array>
+    <string name="sponsor_hint">До квалификации выберите надёжную выплату или рискните ради крупной премии.</string>
+    <string name="calendar_title">Календарь</string>
+    <string name="cup_note">Шесть выбранных этапов 2026 года. В каждом заезде 6 кругов и обязательная остановка. Составы зафиксированы на Гран-при Бельгии.</string>
+    <string name="next_round">Ближайший этап</string>
+    <string name="scheduled">Впереди</string>
+    <string name="journal">Победитель   ·   %1$s</string>
+    <string name="points">%1$d очк.</string>
+    <string name="standings">Чемпионат</string>
+    <string name="teams">Команды</string>
+    <string name="drivers">Пилоты</string>
+    <string name="scoring">За первые десять мест начисляется 25, 18, 15, 12, 10, 8, 6, 4, 2 и 1 очко. При равенстве учитываются лучшие финиши.</string>
+    <string name="no_scores">Первые результаты появятся после гонки в Спа.</string>
+    <string name="cup_win">Цель сезона выполнена</string>
+    <string name="cup_loss">Цель сезона не достигнута</string>
+    <string name="season_bonus">Ваш результат   P%1$d   ·   Премия %2$s</string>
+    <string name="new_season">Начать сезон %1$d</string>
+    <string name="new_hint">Бюджет и улучшения сохранятся. Соперники прибавят в скорости, очки обнулятся.</string>
+    <string name="more">Управление</string>
+    <string name="radio_on">Радио включено</string>
+    <string name="radio_off">Радио выключено</string>
+    <string name="radio_hint">Пауза перед плановой остановкой каждого пилота.</string>
+    <string name="reset">Сменить команду</string>
+    <string name="reset_check">Начать карьеру заново?</string>
+    <string name="reset_desc">После выбора новой команды прогресс этого кубка будет заменён. Отдельная гонка сохранится.</string>
+    <string name="exit_cup">Выбрать заново</string>
+    <string name="cancel_edit">Отмена   ·   к команде</string>
+    <string-array name="guide">
+        <item>01   /   Выберите спонсора и одну работу в гараже. Учитывайте цель этапа и остаток денег.</item>
+        <item>02   /   Квалификация определяет стартовые места. Составы S быстрее, H живут дольше. Разведите пит-стопы по разным кругам.</item>
+        <item>03   /   На старте нажмите «Старт». Кнопка ×4 меняет скорость. Касание нижней карточки ставит гонку на паузу и открывает команды.</item>
+        <item>04   /   Берегите резину до пит-стопа. На выходе на прямую включите атаку. При отрицательном прогнозе топлива перейдите на экономию.</item>
+        <item>05   /   В конце этапа заберите деньги от спонсора и призовые. Бюджет и улучшения перейдут в следующий сезон.</item>
+    </string-array>
+    <string name="qual_title">Стартовая решётка</string>
+    <string name="strategy_title">Стратегия</string>
+    <string name="plan_help">S быстрее, H выносливее. Износ свыше 100% означает резкую потерю темпа. Оба пилота автоматически заедут в боксы на выбранных кругах.</string>
+    <string name="tires1">Шины на старте</string>
+    <string name="tires2">После остановки</string>
+    <string name="pitlap">Круг пит-стопа</string>
+    <string name="projected">Прогноз износа   ·   %1$d%%  /  %2$d%%</string>
+    <string name="forecast">Гонка ≈ %1$s   ·   Боксы +%2$.1f с   ·   Выезд ≈ P%3$d</string>
+    <string name="stack">Двойная остановка. Если машины идут рядом, вторая будет ждать.</string>
+    <string name="startpos">P%1$d   %2$s</string>
+    <string name="return_plan">‹   К стратегии</string>
+    <string name="income">Доход за этап</string>
+    <string name="earned">Спонсор %1$s   ·   За очки %2$s</string>
+    <string name="target_hit">Цель этапа выполнена</string>
+    <string name="target_miss">Цель этапа не достигнута</string>
+    <string name="take">Забрать %1$s   →</string>
+    <string name="receipt">Начислено %1$s</string>
+    <string name="podium">Победитель   ·   %1$s</string>
+    <string name="back_cup">Вернуться в штаб</string>
+    <string name="to_summary">К итогам сезона</string>
+    <string name="next_gp">К следующему этапу</string>
+    <string name="driver_summary">P%1$d → P%2$d   ·   %3$d очк.</string>
+    <string name="profile">%1$s   ·   %2$s</string>
+    <string name="contract_selected">✓   %1$s</string>
+    <string name="show_results">Смотреть результаты</string>
+    <string name="saved">Заезд сохранён</string>
+    <string name="reset_prompt">Новая карьера</string>
+    <string name="stage_sprint">Кубок 2026    /    6 этапов</string>
+    <string name="grid_hint">Один быстрый круг без трафика. Выберите пилота в стратегии, чтобы изменить его план.</string>
+    <string name="go_start">План на гонку</string>
+    <string name="offline_note">Версия 0.2   ·   Модель трасс приближённая. Оценки темпа и бюджеты игровые.</string>
+    <string name="bonus_received">Премия за сезон уже в бюджете.</string>
+    <string name="pit_title">Пит-уолл</string>
+    <string name="own_team">Моя команда</string>
+    <string name="back_to_grid">Показать квалификацию</string>
+    <string name="working">Расчёт гонки</string>
+    <string name="no_save">Продолжить игру</string>
+    <string name="race_explain">Во время гонки нажимайте на карточки пилотов внизу, чтобы изменить темп, энергию и пит-стоп.</string>
+    <string name="hero_empty">6 этапов   ·   11 команд   ·   22 пилота</string>
+    <string name="new_result">%1$s   ·   Этап %2$d</string>
+    <string name="qualify_hint">Завершит подготовку и закроет гараж до следующего этапа.</string>
+    <string name="next_caption">%1$s   /   %2$s</string>
+    <string name="leaderboard_time">Лучший круг   /   Отставание</string>
+    <string name="grid_owned">Ваши пилоты</string>
+    <string name="q_order">Все позиции</string>
+    <string name="pilot_card">%1$s   ·   №%2$d</string>
+    <string name="radio_error">Не удалось завершить заезд. Сохранение доступно в штабе.</string>
+    <string name="race_winner">Победитель гонки</string>
+    <string name="round_earn">Спонсор и очки   ·   %1$s</string>
+    <string name="cup_tip">До квалификации можно изменить контракт и вложиться в команду.</string>
+    <string name="goal_caption">Задача сезона</string>
+    <string name="cash_rule">Каждое очко приносит дополнительно 32 000 €.</string>
+    <string name="picked">Выбрано</string>
+    <string name="work_info">Улучшение действует и в квалификации, и в гонке.</string>
+</resources>

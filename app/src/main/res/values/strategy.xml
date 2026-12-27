@@ -1,0 +1,76 @@
+<resources>
+    <string-array name="events">
+        <item>Бельгия</item>
+        <item>Венгрия</item>
+        <item>Нидерланды</item>
+        <item>Италия</item>
+        <item>Сан-Паулу</item>
+        <item>Абу-Даби</item>
+    </string-array>
+    <string-array name="venues">
+        <item>Спа-Франкоршам</item>
+        <item>Хунгароринг</item>
+        <item>Зандворт</item>
+        <item>Монца</item>
+        <item>Интерлагос</item>
+        <item>Яс-Марина</item>
+    </string-array>
+    <string-array name="dates">
+        <item>19 ИЮЛЯ 2026</item>
+        <item>26 ИЮЛЯ 2026</item>
+        <item>23 АВГУСТА 2026</item>
+        <item>6 СЕНТЯБРЯ 2026</item>
+        <item>8 НОЯБРЯ 2026</item>
+        <item>6 ДЕКАБРЯ 2026</item>
+    </string-array>
+    <string name="track_stats">%1$d м   ·   поворотов %2$d   ·   22 пилота</string>
+    <string-array name="pace_names">
+        <item>Беречь</item>
+        <item>Мягко</item>
+        <item>Норма</item>
+        <item>Атака</item>
+        <item>Макс.</item>
+    </string-array>
+    <string-array name="ers_names">
+        <item>Заряд</item>
+        <item>Баланс</item>
+        <item>Атака</item>
+        <item>Защита</item>
+    </string-array>
+    <string-array name="fuel_names">
+        <item>Экономия</item>
+        <item>Баланс</item>
+        <item>Мощность</item>
+    </string-array>
+    <string-array name="tires">
+        <item>S  Мягкие</item>
+        <item>M  Средние</item>
+        <item>H  Жёсткие</item>
+    </string-array>
+    <string name="stint">%1$s   ·   %2$d%%   ·   %3$d °C</string>
+    <string name="order_title">Радио   /   %1$s    P%2$d</string>
+    <string name="call_title">Пора в боксы   /   %1$s</string>
+    <string name="call_desc">Остановка в конце круга %1$d. Подтвердите план или перенесите заезд. После ответа гонка продолжится.</string>
+    <string name="cmd_pace">Темп</string>
+    <string name="cmd_ers">Энергия   ·   %1$d%%</string>
+    <string name="cmd_fuel">Топливо   ·   %1$.1f кг   (%2$+.1f к финишу)</string>
+    <string name="cmd_pit">Остановка   ·   круг %1$d   →   %2$s</string>
+    <string name="cmd_help">Высокий темп греет шины. Атака расходует заряд на разгоне, защита бережёт его для прямых. Отрицательный прогноз топлива означает потерю мощности к финишу.</string>
+    <string name="cmd_box">В боксы на этом круге</string>
+    <string name="cmd_done">Пит-стоп выполнен</string>
+    <string name="cmd_lane">Машина на пит-лейне</string>
+    <string name="cmd_lift">Пропустить напарника</string>
+    <string name="cmd_fight">Вернуть боевой режим</string>
+    <string name="cmd_apply">Подтвердить</string>
+    <string name="cmd_wing">Снизит мощность и прекратит атаки до отмены команды.</string>
+    <string name="hud_hint">Нажмите «Старт». Для команд коснитесь карточки пилота.</string>
+    <string name="hud_team">Цель   P%1$d   ·   Ваши пилоты   P%2$d  /  P%3$d</string>
+    <string name="hud_box">Бокс %1$d</string>
+    <string name="hud_done">Бокс ✓</string>
+    <string name="hud_pace">%1$s   ·   ERS %2$d%%</string>
+    <string name="hud_rubber">%1$s %2$d%%   ·   %3$s</string>
+    <string name="order_warn">До планового пит-стопа осталось меньше круга. Проверьте шины.</string>
+    <string name="cmd_pit_help">Выберите круг остановки и шины для второго отрезка.</string>
+    <string name="button_resume">В гонку</string>
+    <string name="busy">Считаем результаты…</string>
+</resources>

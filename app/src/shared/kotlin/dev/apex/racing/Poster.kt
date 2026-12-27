@@ -26,6 +26,10 @@ class Atlas(val game:Game) {
 }
 class Poster(val game:Game):Draw(game.context) {
     private val atlas=game.atlas
+    private val circuit=game.track
+    private val date=game.names(R.array.dates)[game.event.ordinal]
+    private val venue=game.venue()
+    private val country=game.names(R.array.events)[game.event.ordinal]
     private val path=Path()
     private val ink=Paint(Paint.ANTI_ALIAS_FLAG)
     var driver:Driver=game.pair().first()
@@ -43,7 +47,7 @@ class Poster(val game:Game):Draw(game.context) {
             Color.green(accent)/3+12,Color.blue(accent)/3+18),Shader.TileMode.CLAMP)
         canvas.drawRoundRect(0f,0f,w,h,16f,16f,ink)
         ink.shader=null
-        val t=game.track
+        val t=circuit
         canvas.save()
         val k=min(w*0.39f/(t.right-t.left).toFloat(),h*0.88f/(t.bottom-t.top).toFloat())
         canvas.translate(w*0.79f,h*0.5f)
@@ -53,9 +57,9 @@ class Poster(val game:Game):Draw(game.context) {
         val p=t.at(0.0).p
         ink.style=Paint.Style.FILL; ink.color=RED;canvas.drawCircle(p.x.toFloat(),p.y.toFloat(),5f/k,ink)
         canvas.restore()
-        label(str(R.string.date),17f,21f,11f,accent,0,true)
-        label(str(R.string.event),16f,49f,24f,WHITE,0,true,w*0.60f)
-        label(str(R.string.venue),17f,73f,14f,MUTE)
+        label(date,17f,21f,11f,accent,0,true)
+        label(country,16f,49f,24f,WHITE,0,true,w*0.60f)
+        label(venue,17f,73f,14f,MUTE)
         val len=min(w*0.59f,h*1.07f)
         canvas.save();canvas.translate(w*0.325f,h*0.695f);canvas.rotate(-9f)
         val s=len/5.4f
@@ -63,7 +67,7 @@ class Poster(val game:Game):Draw(game.context) {
         atlas.part(canvas,driver.id,0f,0f,len,2.025f*s,0f,1f)
         for(i in 0..3)atlas.part(canvas,-1,(if(i<2)-1.84f else 1.50f)*s,(if(i%2==0)-0.78f else 0.78f)*s,0.72f*s,0.33f*s,0f,1f)
         canvas.restore()
-        label(str(R.string.stats),17f,h-15,11f,WHITE,0,false,w*0.75f)
+        label(context.getString(R.string.track_stats,t.length.toInt(),t.turns.size),17f,h-15,11f,WHITE,0,false,w*0.75f)
         canvas.restore()
     }
 }

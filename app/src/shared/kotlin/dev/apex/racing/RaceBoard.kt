@@ -6,6 +6,8 @@ import dev.apex.sim.Dynamics
 import kotlin.math.*
 
 class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(session.activity) {
+    private val venue=session.game.venue()
+    private val paceNames=session.game.names(R.array.pace_names)
     private val f=session.frame
     private val cam=f.camera
     private val art=TrackArt(f.track,Dynamics(f.track))
@@ -14,6 +16,10 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
     }
     private var lastTime=System.nanoTime()
     private var leaving=false
+    private var handlingCall=false
+    private val promptY get()=h-card-56f
+    private fun promptVisible()=session.tactics && !compact && session.rate.value==0 &&
+        !session.hidden && !session.showTable && !f.done
     private var firstRow=0
     private val rateList=intArrayOf(1,2,4,8,16,32)
     private val paths=intArrayOf(R.string.paths,R.string.ideal,R.string.actual,R.string.compare)
@@ -106,7 +112,12 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
                 x>w-65 -> session.play(rateList[(rateList.indexOf(session.lastSpeed)+1)%rateList.size])
                 x>w-142 -> session.toggle()
             }
-            y>h-card -> choose(session.pair[if(x<w/2)0 else 1].id)
+            promptVisible() && y in promptY..promptY+46 && abs(x-w/2)<120 -> session.toggle()
+            y>h-card -> {
+                val id=session.pair[if(x<w/2)0 else 1].id
+                choose(id)
+                if(session.tactics) session.command(id)
+            }
             y in toolbar..toolbar+37 -> when((4*x/w).toInt()) {
                 0 -> {session.showTable=!session.showTable;firstRow=0}
                 1 -> session.pathMode=(session.pathMode+1)%paths.size
@@ -152,6 +163,14 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
         markers()
         if(!session.hidden) controls() else chip(w-95,8f,87f,36f,str(R.string.show))
         canvas.restore()
+        val call=session.prompt
+        if(call>=0 && !leaving && !handlingCall) {
+            handlingCall=true
+            post {
+                if(isAttachedToWindow && !session.activity.isFinishing && session.prompt==call)session.command(call)
+                handlingCall=false
+            }
+        }
         if(f.done && !leaving){leaving=true; post {session.exit()}; return}
         if(session.game.fps==30)postInvalidateDelayed(30) else postInvalidateOnAnimation()
     }
@@ -188,7 +207,7 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
         val rate=session.rate.value
         box(0f,0f,w,top,0xf50b0d12.toInt(),0f)
         chip(6f,6f,56f,34f,str(R.string.menu))
-        label(str(R.string.venue),72f,15f,14f,WHITE,0,true,w-218)
+        label(venue,72f,15f,14f,WHITE,0,true,w-218)
         label(context.getString(R.string.lap,f.lap,session.laps),72f,32f,12f,MUTE,0,false,w-218)
         chip(w-140,6f,72f,34f,str(if(rate==0) R.string.play else R.string.pause),if(rate==0) RED else FIELD)
         chip(w-62,6f,56f,34f,"×${session.lastSpeed}",FIELD,BLUE)
@@ -212,11 +231,19 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
                     (f.distances[f.indices[0]]-f.distances[id]).roundToInt().coerceAtLeast(0)),138f,cy,11f,MUTE,2,false,64f)
             }
         } else if(!compact && f.elapsed<4 && rate==0) {
-            label(str(R.string.hint),w/2,top+18,12f,WHITE,1,false,w-22)
+            label(str(if(session.tactics)R.string.hud_hint else R.string.hint),w/2,top+18,12f,WHITE,1,false,w-22)
         } else if(f.overtaker>=0 && f.elapsed-f.passTime<2.8) {
             val id=f.overtaker
             box(w/2-106,top+5,212f,26f,0xf2151922.toInt(),13f)
             label(context.getString(R.string.pass,f.grid[id].name,f.ranks[id]),w/2,top+18,12f,GREEN,1,true,197f)
+        }
+        if(session.tactics && !session.showTable && !compact && (rate>0 || f.elapsed>=4) &&
+            (f.overtaker<0 || f.elapsed-f.passTime>=2.8)) {
+            val a=f.ranks[session.pair[0].id];val b=f.ranks[session.pair[1].id]
+            val target=session.game.cup!!.target
+            box(w/2-124,top+5,248f,26f,0xee0b0d12.toInt(),13f)
+            label(context.getString(R.string.hud_team,target,a,b),w/2,top+18,12f,
+                if(min(a,b)<=target)GREEN else WHITE,1,true,236f)
         }
         if(cam.follow) {
             val i=cam.selected
@@ -224,14 +251,41 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
             label("P${f.ranks[i]}  ${f.grid[i].name}",w-16,top+53,12f,WHITE,2,true,111f)
             label(context.getString(R.string.speed,(f.speeds[i]*3.6).roundToInt()),w-16,top+72,15f,BLUE,2,true)
         }
+        if(promptVisible()) {
+            chip(w/2-120,promptY,240f,44f,
+                context.getString(if(f.elapsed<0.1)R.string.pre_race else R.string.race_res,session.lastSpeed),RED)
+        }
         for((n,d) in session.pair.withIndex()) {
             val x=w/2*n+5;val y=h-card+2
             val b=w/2-10
             box(x,y,b,card-7,if(cam.follow && cam.selected==d.id) FIELD else SHEET)
             box(x+8,y+9,4f,card-25,d.color,2f)
+            if(compact && session.tactics) {
+                val i=d.id
+                label("P${f.ranks[i]}   ${d.code}   ·   ${paceNames[f.pace[i]]}",x+19,y+13,13f,WHITE,0,true,b-26)
+                label(context.getString(R.string.team_hud,f.tires[i].letter,f.rubber[i],f.battery[i]),
+                    x+19,y+31,11f,BLUE,0,true,b-26)
+                continue
+            }
             label("P${f.ranks[d.id]}",x+19,y+18,16f,WHITE,0,true,35f)
             label(d.name,x+57,y+18,14f,WHITE,0,true,b-66)
-            if(!compact) {
+            if(session.tactics && !compact) {
+                val i=d.id
+                val stop=when(f.pits[i]) {
+                    -1->str(R.string.pit)
+                    0->str(R.string.hud_done)
+                    else->context.getString(R.string.hud_box,f.pits[i])
+                }
+                label(context.getString(R.string.hud_rubber,f.tires[i].letter,f.rubber[i],stop),
+                    x+19,y+39,12f,if(f.rubber[i]<24)RED else WHITE,0,true,b-26)
+                val bar=(b-28f)/2
+                box(x+19,y+66,bar,2.4f,FIELD,1f)
+                box(x+22+bar,y+66,bar,2.4f,FIELD,1f)
+                box(x+19,y+66,bar*f.rubber[i]/100f,2.4f,if(f.rubber[i]<24)RED else GREEN,1f)
+                box(x+22+bar,y+66,bar*f.battery[i]/100f,2.4f,BLUE,1f)
+                label(context.getString(R.string.hud_pace,paceNames[f.pace[i]],f.battery[i]),
+                    x+19,y+57,12f,BLUE,0,true,b-26)
+            } else if(!compact) {
                 label(d.team,x+19,y+39,11f,MUTE,0,false,b-27)
                 label(context.getString(R.string.speed,(f.speeds[d.id]*3.6).roundToInt()),x+19,y+57,13f,BLUE,0,true)
                 label("#${d.number}",x+b-10,y+57,12f,MUTE,2)

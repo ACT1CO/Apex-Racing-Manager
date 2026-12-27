@@ -10,7 +10,7 @@ class RaceTest {
     private val drivers = Driver.grid(File("assets/grid.json").readText())
     @Test fun event() {
         assertEquals(7004.0, track.length, 0.0)
-        assertEquals(308052.0, track.length*44-track.startOffset, 0.0)
+        assertEquals(308054.0, track.length*44-track.startOffset, 0.0)
         assertEquals(listOf(0.0,2254.0,5074.0),track.sectors)
         assertEquals(19,track.turns.size)
         assertEquals(11,drivers.map { it.team }.distinct().size)

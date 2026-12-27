@@ -4,6 +4,7 @@ import java.io.*
 import kotlin.math.*
 
 class Car(val driver: Driver, start: Double, laps: Int) {
+    val strategy=Strategy()
     var s = start-driver.id*8.0
     var d = if (driver.id%2==0) -2.7 else 2.7
     var v = 0.0
@@ -52,6 +53,18 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
 
     init { require(laps in 1..100 && stepNanos in 10_000_000L..50_000_000L) }
 
+    fun startGrid(positions:List<Int>) {
+        require(ticks==0L && positions.sorted()==cars.indices.toList())
+        positions.forEachIndexed { index,id ->
+            val c=cars[id]
+            c.s=track.startOffset-index*8.0; c.prevS=c.s
+            c.d=if(index%2==0) -2.7 else 2.7; c.prevD=c.d
+            c.rank=index+1;order[index]=c
+        }
+        for(i in cars.indices) for(j in i+1 until cars.size)
+            swapped[i*cars.size+j]=cars[j].s>cars[i].s
+    }
+
     private fun random(): Double {
         rng = rng*6364136223846793005L + 1442695040888963407L
         return (rng ushr 11)/9007199254740992.0
@@ -64,14 +77,16 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
             var lead: Car? = null
             var ahead = 68.0
             for (other in cars) {
-                if (c===other) continue
+                if (c===other || abs(other.d-c.d)>9.0) continue
                 val delta = track.gap(other.s-c.s)
                 if (delta>0 && delta<ahead) { lead=other; ahead=delta }
             }
+            if(c.strategy.enabled) c.strategy.prepare(c,track,lead,ahead)
             c.nextD = Decisions.steer(c,lead,ahead,track,dt)
             c.nextV = physics.speed(c, lead, ahead, dt)
             val arc = (1-c.d*track.at(c.s).curvature).coerceIn(0.82,1.18)
             c.nextS = c.s + 0.5*(c.v+c.nextV)*dt/arc
+            if(c.strategy.enabled) c.strategy.guide(c,track,dt)
         }
         resolveTraffic()
         for (c in cars) {
@@ -79,7 +94,7 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
             c.d=c.nextD; c.s=c.nextS
             c.a=(c.nextV-c.v)/dt
             c.v=c.nextV
-            c.fuel=max(0.0,c.fuel-(c.s-c.prevS)*1.6/track.length)
+            if(c.strategy.enabled) c.strategy.update(c,track,dt) else c.fuel=max(0.0,c.fuel-(c.s-c.prevS)*1.6/track.length)
             if (!c.done && c.s >= (c.lap+1)*track.length) {
                 c.lap++
                 val time = elapsed + dt*(track.length*c.lap-c.prevS)/(c.s-c.prevS)
@@ -100,6 +115,7 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
             val pair=i*cars.size+j
             if (!cars[i].done && !cars[j].done && abs(delta)>5.4 && swapped[pair]!=(delta>0)) {
                 swapped[pair]=delta>0
+                if(cars[i].strategy.onLane || cars[j].strategy.onLane)continue
                 passes++
                 lastPass=if(delta>0) j else i
                 lastPassTime=elapsed
@@ -111,7 +127,9 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
      * Reserve lateral clearance before a pass. Propagate a queue back through the field. */
     private fun resolveTraffic() {
         val clearance = 3.15
-        val length = 7.7
+        // Frenet distance overstates physical separation on the inside of a hairpin.
+        // Leave room for the shorter inside arc and the rotated corners of the body.
+        val length = 10.6
         for (iteration in cars.indices) {
             var changed = false
             for (i in 0 until cars.lastIndex) for (j in i+1 until cars.size) {
@@ -121,8 +139,10 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
                 val rear = if (gap>0) x else y
                 val front = if (gap>0) y else x
                 if (abs(front.nextD-rear.nextD)>=clearance && abs(front.d-rear.d)>=clearance) continue
-                val allowed = abs(gap)+(front.nextS-front.s)-length
-                if (abs(gap)<length-1e-6) {
+                // Cars are initially 8 m apart. Open the larger interval progressively.
+                val desired=min(length,abs(gap)+0.7*dt)
+                val allowed = abs(gap)+(front.nextS-front.s)-desired
+                if (abs(gap)<length-1e-6 && abs(front.d-rear.d)>=clearance) {
                     if (abs(front.nextD-rear.nextD)<clearance) {
                         rear.nextD=rear.d; front.nextD=front.d
                         changed=true
@@ -152,6 +172,7 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
                 for (v in doubleArrayOf(c.s,c.d,c.v,c.a,c.prevS,c.prevD,c.fuel,c.finish,
                     c.lastCross,c.best,c.form,c.commit)) it.writeDouble(v)
             }
+            for(c in cars)c.strategy.write(it)
         }
         return bytes.toByteArray()
     }
@@ -171,8 +192,9 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
                     c.prevS=r.readDouble(); c.prevD=r.readDouble(); c.fuel=r.readDouble()
                     c.finish=r.readDouble(); c.lastCross=r.readDouble(); c.best=r.readDouble()
                     c.form=r.readDouble(); c.commit=r.readDouble()
-                    require(c.s.isFinite() && c.v in 0.0..110.0 && abs(c.d)<8 && c.lap in 0..laps)
+                    require(c.s.isFinite() && c.v in 0.0..110.0 && abs(c.d)<24 && c.lap in 0..laps)
                 }
+                if(r.available()>0) for(c in cars)c.strategy.read(r)
                 require(r.available()==0)
                 order.sortWith(ranking)
                 order.forEachIndexed { i,c -> c.rank=i+1 }
