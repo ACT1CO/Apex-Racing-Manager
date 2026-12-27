@@ -32,11 +32,11 @@ $android=Join-Path $env:ANDROID_HOME 'platforms\android-36\android.jar'
 $gen=Join-Path $out 'gen'
 $classes=Join-Path $out 'classes'
 New-Item -ItemType Directory -Force $gen,$classes | Out-Null
-$manifest=(Get-Content -Raw -Encoding utf8 -LiteralPath 'app/src/main/AndroidManifest.xml').Replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">','<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apex.racing.preview" android:versionCode="1" android:versionName="0.1-preview"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>')
+$manifest=(Get-Content -Raw -Encoding utf8 -LiteralPath 'app/src/main/AndroidManifest.xml').Replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">','<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apex.racing.preview" android:versionCode="2" android:versionName="0.1.1-preview"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>')
 [IO.File]::WriteAllText("$out\AndroidManifest.xml",$manifest)
 & "$bt\aapt2.exe" compile --dir app/src/main/res -o "$out\res.zip"
 Confirm-Step "Resources"
-& "$bt\aapt2.exe" link -I $android --manifest "$out\AndroidManifest.xml" --custom-package dev.apex.racing --java $gen -A assets -o "$out\base.apk" "$out\res.zip"
+& "$bt\aapt2.exe" link -I $android --manifest "$out\AndroidManifest.xml" --custom-package dev.apex.racing --java $gen -o "$out\base.apk" "$out\res.zip"
 Confirm-Step "Link"
 & javac --release 17 -d $classes "$gen\dev\apex\racing\R.java"
 Confirm-Step "Resource classes"
@@ -51,16 +51,25 @@ Push-Location -LiteralPath $out
 try {
     & jar xf dex.zip classes.dex
     Confirm-Step "Extract"
-    & jar uf base.apk classes.dex
+    # Package with jar so nested asset paths use Android separators on Windows.
+    $root=Split-Path -Parent $PSScriptRoot
+    & jar uf base.apk classes.dex -C $root assets
     Confirm-Step "Package"
+    $entries = & jar tf base.apk
+    Confirm-Step "Read APK entries"
+    foreach ($asset in (Get-ChildItem -LiteralPath "$root\assets" -File -Recurse)) {
+        $entry=$asset.FullName.Substring($root.Length+1).Replace('\','/')
+        if ($entries -cnotcontains $entry) {throw "Missing APK entry: $entry"}
+    }
     & "$bt\zipalign.exe" -f -p 4 base.apk aligned.apk
     Confirm-Step "Alignment"
-    if (!(Test-Path 'local-debug.jks')) {
+    $signingKey=if ($env:APEX_DEBUG_KEYSTORE) {$env:APEX_DEBUG_KEYSTORE} else {'local-debug.jks'}
+    if (!$env:APEX_DEBUG_KEYSTORE -and !(Test-Path 'local-debug.jks')) {
         & keytool -genkeypair -keystore local-debug.jks -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=Android Debug,O=Android,C=US'
         Confirm-Step "Debug signature"
     }
     $apk=Join-Path (Split-Path -Parent $PSScriptRoot) 'Apex-Spa-Preview.apk'
-    & java -jar "$bt\lib\apksigner.jar" sign --ks local-debug.jks --ks-pass pass:android --out $apk aligned.apk
+    & java -jar "$bt\lib\apksigner.jar" sign --ks $signingKey --ks-pass pass:android --out $apk aligned.apk
     Confirm-Step "Sign"
     & java -jar "$bt\lib\apksigner.jar" verify --verbose $apk
     Confirm-Step "Verify"
