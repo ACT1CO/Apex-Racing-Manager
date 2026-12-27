@@ -1,0 +1,42 @@
+{
+  "event":"2026-07-19 BEL, FIA Document 56",
+  "teamsColumns":["team","markerRGB","estimatedPerformance","entrant"],
+  "teams":[
+    ["Mercedes","00D7B6",97,"Mercedes-AMG PETRONAS F1 Team"],
+    ["Red Bull Racing","4781D7",94,"Oracle Red Bull Racing"],
+    ["Ferrari","FF3045",96,"Scuderia Ferrari HP"],
+    ["McLaren","FF8700",95,"McLaren Mastercard F1 Team"],
+    ["Racing Bulls","A4BAFF",89,"Visa Cash App Racing Bulls F1 Team"],
+    ["Audi","F50537",86,"Audi Revolut F1 Team"],
+    ["Alpine","EC87BA",90,"BWT Alpine F1 Team"],
+    ["Haas F1 Team","C5C8CD",87,"TGR Haas F1 Team"],
+    ["Williams","28A9FF",86,"Atlassian Williams F1 Team"],
+    ["Cadillac","E5D8B8",82,"Cadillac Formula 1 Team"],
+    ["Aston Martin","229971",80,"Aston Martin Aramco F1 Team"]
+  ],
+  "gridColumns":["number","code","surnameRu","teamIndex","estimatedSkill","driver"],
+  "grid":[
+    [12,"ANT","Антонелли",0,95,"Kimi Antonelli"],
+    [3,"VER","Ферстаппен",1,98,"Max Verstappen"],
+    [63,"RUS","Расселл",0,96,"George Russell"],
+    [16,"LEC","Леклер",2,96,"Charles Leclerc"],
+    [44,"HAM","Хэмилтон",2,94,"Lewis Hamilton"],
+    [81,"PIA","Пиастри",3,94,"Oscar Piastri"],
+    [41,"LIN","Линдблад",4,87,"Arvid Lindblad"],
+    [5,"BOR","Бортолето",5,89,"Gabriel Bortoleto"],
+    [30,"LAW","Лоусон",4,88,"Liam Lawson"],
+    [10,"GAS","Гасли",6,92,"Pierre Gasly"],
+    [43,"COL","Колапинто",6,86,"Franco Colapinto"],
+    [27,"HUL","Хюлькенберг",5,90,"Nico Hulkenberg"],
+    [1,"NOR","Норрис",3,96,"Lando Norris"],
+    [87,"BEA","Берман",7,91,"Oliver Bearman"],
+    [23,"ALB","Албон",8,90,"Alexander Albon"],
+    [31,"OCO","Окон",7,89,"Esteban Ocon"],
+    [77,"BOT","Боттас",9,89,"Valtteri Bottas"],
+    [11,"PER","Перес",9,88,"Sergio Perez"],
+    [55,"SAI","Сайнс",8,93,"Carlos Sainz"],
+    [18,"STR","Стролл",10,84,"Lance Stroll"],
+    [6,"HAD","Аджар",1,91,"Isack Hadjar"],
+    [14,"ALO","Алонсо",10,94,"Fernando Alonso"]
+  ]
+}

@@ -1,0 +1,166 @@
+cars.png
+size: 2048, 2048
+format: RGBA8888
+filter: MipMapLinearLinear, Linear
+repeat: none
+body0
+  rotate: false
+  xy: 8, 8
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body1
+  rotate: false
+  xy: 536, 8
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body2
+  rotate: false
+  xy: 1064, 8
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body3
+  rotate: false
+  xy: 8, 216
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body4
+  rotate: false
+  xy: 536, 216
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body5
+  rotate: false
+  xy: 1064, 216
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body6
+  rotate: false
+  xy: 8, 424
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body7
+  rotate: false
+  xy: 536, 424
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body8
+  rotate: false
+  xy: 1064, 424
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body9
+  rotate: false
+  xy: 8, 632
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body10
+  rotate: false
+  xy: 536, 632
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body11
+  rotate: false
+  xy: 1064, 632
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body12
+  rotate: false
+  xy: 8, 840
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body13
+  rotate: false
+  xy: 536, 840
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body14
+  rotate: false
+  xy: 1064, 840
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body15
+  rotate: false
+  xy: 8, 1048
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body16
+  rotate: false
+  xy: 536, 1048
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body17
+  rotate: false
+  xy: 1064, 1048
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body18
+  rotate: false
+  xy: 8, 1256
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body19
+  rotate: false
+  xy: 536, 1256
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body20
+  rotate: false
+  xy: 1064, 1256
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+body21
+  rotate: false
+  xy: 8, 1464
+  size: 512, 192
+  orig: 512, 192
+  offset: 0, 0
+  index: -1
+tire
+  rotate: false
+  xy: 1620, 8
+  size: 70, 32
+  orig: 70, 32
+  offset: 0, 0
+  index: -1

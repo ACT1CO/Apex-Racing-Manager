@@ -1,0 +1,56 @@
+<resources>
+    <style name="Apex" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B0D12</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#FF3045</item>
+        <item name="android:navigationBarColor">#0B0D12</item>
+        <item name="android:statusBarColor">#0B0D12</item>
+    </style>
+    <string name="app_name">Apex Racing Manager</string>
+    <string name="brand">APEX</string>
+    <string name="subbrand">RACING MANAGER</string>
+    <string name="event">Гран-при Бельгии</string>
+    <string name="venue">Спа-Франкоршам</string>
+    <string name="date">19 ИЮЛЯ 2026</string>
+    <string name="stats">7,004 км  ·  19 поворотов  ·  22 пилота</string>
+    <string name="distance">Дистанция</string>
+    <string name="short_race">3 круга</string>
+    <string name="long_race">44 круга</string>
+    <string name="team">Ваша команда</string>
+    <string name="go">Начать гонку</string>
+    <string name="resume">Продолжить гонку</string>
+    <string name="new_event">Новая гонка</string>
+    <string name="summary">Результаты</string>
+    <string name="best">Лучший круг</string>
+    <string name="time">Время</string>
+    <string name="pilot">Пилот</string>
+    <string name="lap">Круг %1$d / %2$d</string>
+    <string name="laps_down">+%1$d кр.</string>
+    <string name="paths">Траектории</string>
+    <string name="ideal">Оптимальная</string>
+    <string name="actual">След пилота</string>
+    <string name="compare">Два пилота</string>
+    <string name="map">Обзор</string>
+    <string name="positions">Позиции</string>
+    <string name="hide">Скрыть</string>
+    <string name="show">Панель</string>
+    <string name="menu">Меню</string>
+    <string name="pause">Пауза</string>
+    <string name="play">Старт</string>
+    <string name="speed">%1$d км/ч</string>
+    <string name="pass">Обгон  ·  %1$s  →  P%2$d</string>
+    <string name="follow">Следить</string>
+    <string name="hint">Коснитесь пилота для слежения. Сведите пальцы для обзора.</string>
+    <string name="note">Стартовая решётка FIA  ·  Геометрия трассы приближённая</string>
+    <string name="quick">Быстрая гонка</string>
+    <string name="full">Гран-при</string>
+    <string name="pit">БОКСЫ</string>
+    <string name="leader">Лидер</string>
+    <string name="meters">+%1$d м</string>
+    <string name="previous">Предыдущая команда</string>
+    <string name="next">Следующая команда</string>
+    <string name="frames">%1$d к/с</string>
+    <string name="save_notice">Идёт заезд. Новый старт заменит сохранение.</string>
+    <string name="confirm">Заменить сохранение?</string>
+    <string name="cancel">Отмена</string>
+</resources>
