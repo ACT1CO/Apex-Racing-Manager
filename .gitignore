@@ -1,0 +1,14 @@
+/.work/
+.gradle/
+.idea/
+.kotlin/
+local.properties
+**/build/
+*.jks
+*.keystore
+*.iml
+*.apk
+*.zip
+*.idsig
+!/downloads/Apex-Spa-Preview.apk
+*.bundle
