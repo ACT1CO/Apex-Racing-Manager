@@ -165,6 +165,7 @@ class Cup(val base:List<Driver>,val team:Int,val seed:Long) {
     fun start(t:Circuit):Race {
         require(qualifiesAt(t) && times!=null)
         val race=Race(t,field(),LAPS,raceSeed)
+        race.objective=target
         race.startGrid(startingOrder)
         val random=Random(raceSeed)
         for(c in race.cars) {

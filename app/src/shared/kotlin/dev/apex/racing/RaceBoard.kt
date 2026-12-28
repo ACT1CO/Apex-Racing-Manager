@@ -17,6 +17,7 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
     private var lastTime=System.nanoTime()
     private var leaving=false
     private var handlingCall=false
+    private val quickOrders get()=session.tactics && !session.showTable && !compact && session.rate.value>0
     private val promptY get()=h-card-56f
     private fun promptVisible()=session.tactics && !compact && session.rate.value==0 &&
         !session.hidden && !session.showTable && !f.done
@@ -113,6 +114,14 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
                 x>w-142 -> session.toggle()
             }
             promptVisible() && y in promptY..promptY+46 && abs(x-w/2)<120 -> session.toggle()
+            quickOrders && y in (h-card-44)..(h-card) -> {
+                val id=session.pair[if(x<w/2)0 else 1].id
+                choose(id)
+                if(!f.locked[id])session.burst(id)
+            }
+            session.tactics && !session.showTable && !compact && y in (top+35)..(top+99) && x<w-142 -> {
+                choose(session.pair[if(cam.selected==session.pair[0].id)1 else 0].id)
+            }
             y>h-card -> {
                 val id=session.pair[if(x<w/2)0 else 1].id
                 choose(id)
@@ -265,6 +274,41 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
                 else -> context.getString(R.string.speed,(f.speeds[i]*3.6).roundToInt())
             }
             label(speed,w-16,top+72,15f,if(service>0)GOLD else BLUE,2,true,112f)
+        }
+        if(session.tactics && !compact && !session.showTable && w>275) {
+            val i=if(f.rival[cam.selected]>=0)cam.selected else session.pair[0].id
+            val b=f.rival[i]
+            if(b>=0){
+                val x=8f;val y=top+39;val width=min(w-150f,238f)
+                val gap=f.gap[i]
+                val fg=if(gap>=0)GREEN else GOLD
+                val delta=f.lapDelta[i]
+                box(x,y,width,58f,0xee101620.toInt())
+                box(x,y+6,3f,46f,fg)
+                label("P${f.ranks[i]} ${f.grid[i].code}   /   P${f.ranks[b]} ${f.grid[b].code}",x+10,y+12,12f,WHITE,0,true,width-15)
+                val interval=if(f.pits[i]==-1 || f.pits[b]==-1)"Пит-лейн" else
+                    (if(gap>=0)"Впереди " else "Позади ")+"%.1f с".format(abs(gap))
+                label(interval,x+10,y+29,14f,fg,0,true,width-15)
+                val message=when {
+                    f.notice[i]->"После питов %+.1f с".format(f.swing[i])
+                    delta.isFinite()->"За круг %+.1f с".format(delta)
+                    else->"Коснитесь для смены пилота"
+                }
+                label(message,x+10,y+46,10.5f,if(f.notice[i])BLUE else MUTE,0,false,width-15)
+            }
+        }
+        if(quickOrders)for((n,d) in session.pair.withIndex()) {
+            val i=d.id
+            val mode=if(f.defense[i])"Защита" else "Атака"
+            val left=f.burst[i]
+            val active=left>0
+            val text=when {
+                active->"$mode  •  $left с"
+                f.pits[i]==-1->"Пит-лейн"
+                f.locked[i]->if(f.battery[i]<15)"Мало заряда" else "Недоступно"
+                else->"$mode  •  12 с"
+            }
+            chip(w/2*n+5,h-card-42,w/2-10,38f,text,if(active)BLUE else ACTIVE,if(active)BG else if(f.locked[i])MUTE else WHITE)
         }
         if(promptVisible()) {
             chip(w/2-120,promptY,240f,44f,

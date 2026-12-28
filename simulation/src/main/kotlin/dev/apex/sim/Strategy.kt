@@ -46,8 +46,17 @@ class Strategy {
     var radio=false
     var startRank=0
     var lift=false
+    var burst=0.0
+    var defending=false
+    val livePace get()=if(burst>0)Pace.PUSH else pace
+    val liveEnergy get()=if(burst<=0)energy else if(defending)Energy.DEFEND else Energy.ATTACK
+    fun burst(defend:Boolean):Boolean {
+        if(!player || onLane || lift || burst>0 || charge<0.15)return false
+        defending=defend;burst=12.0
+        return true
+    }
     var bonus=0.0
-    val grip get()=if(!enabled) 1.0 else tire.grip*pace.speed*
+    val grip get()=if(!enabled) 1.0 else tire.grip*livePace.speed*
         (1.0-0.017*(1-rubber)-max(0.0,0.28-rubber)*0.46)*
         (1.0-max(0.0,abs(temperature-94)-12)*0.00155)
     fun configure(plan:Plan, human:Boolean, rank:Int) {
@@ -61,7 +70,7 @@ class Strategy {
     fun box(c:Car,p:Pit)=p.stall(c.driver.teamId)
     fun prepare(c:Car,t:Circuit,lead:Car?,dist:Double) {
         val x=c.s-stop*t.length
-        if(stop>0 && x>=t.pit.entry) onLane=true
+        if(stop>0 && x>=t.pit.entry) {onLane=true;burst=0.0}
         if(!player && !onLane) {
             val left=(if(stop>0)stop else Cup.LAPS)-c.s/t.length
             pace=when {
@@ -78,7 +87,7 @@ class Strategy {
             }
             fuelMode=if(c.lap==Cup.LAPS-1 && c.fuel>2.0) Mixture.RICH else Mixture.BASE
         }
-        bonus=if(charge<=0.006 || onLane || lift) 0.0 else when(energy) {
+        bonus=if(charge<=0.006 || onLane || lift) 0.0 else when(liveEnergy) {
             Energy.RECOVER -> 0.0
             Energy.AUTO -> if(charge>0.26 && c.v in 35.0..78.0) 0.041 else 0.0
             Energy.ATTACK -> if(c.v>25.0) 0.145 else 0.0
@@ -113,12 +122,13 @@ class Strategy {
     fun update(c:Car,t:Circuit,dt:Double) {
         val fraction=(c.s-c.prevS)/t.length
         c.fuel=max(0.0,c.fuel-1.6*fraction*fuelMode.use)
-        val regen=if(c.a< -4) 0.042 else if(energy==Energy.RECOVER) 0.009 else 0.0
+        val regen=if(c.a< -4) 0.042 else if(liveEnergy==Energy.RECOVER) 0.009 else 0.0
         charge=(charge+dt*(regen-if(c.a>=-1.0) bonus*0.235 else 0.0)).coerceIn(0.0,1.0)
-        val target=if(onLane) 65.0 else pace.heat+min(9.0,abs(t.at(c.s).curvature)*400)
+        val target=if(onLane) 65.0 else livePace.heat+min(9.0,abs(t.at(c.s).curvature)*400)
         temperature+=(target-temperature)*dt/15
-        val loss=pace.wear*t.at(c.s).p.wear*(1+max(0.0,temperature-105)*0.018)
+        val loss=livePace.wear*t.at(c.s).p.wear*(1+max(0.0,temperature-105)*0.018)
         rubber=max(0.0,rubber-fraction*loss*(1-0.06*preservation)/tire.life)
+        burst=if(burst<=dt+1e-8 || lift)0.0 else burst-dt
         if(!onLane) return
         val x=c.s-stop*t.length
         if(!serviced && x>=box(c,t.pit)-0.00001) {

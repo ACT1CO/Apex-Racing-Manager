@@ -4,6 +4,8 @@ import java.io.*
 import kotlin.math.*
 
 class Car(val driver: Driver, start: Double, laps: Int) {
+    val timing=Timing()
+    val duel=Duel()
     val strategy=Strategy()
     var s = start-driver.id*8.0
     var d = if (driver.id%2==0) -2.7 else 2.7
@@ -32,6 +34,7 @@ class Car(val driver: Driver, start: Double, laps: Int) {
 
 class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
            val seed: Long=20260719, val stepNanos: Long=50_000_000L) {
+    var objective=1
     val dt = stepNanos/1e9
     val physics = Dynamics(track)
     val cars = grid.map { Car(it,track.startOffset,laps) }
@@ -115,9 +118,11 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
             c.a=(c.nextV-c.v)/dt
             c.v=c.nextV
             if(c.strategy.enabled) c.strategy.update(c,track,dt) else c.fuel=max(0.0,c.fuel-(c.s-c.prevS)*1.6/track.length)
+            if(c.strategy.enabled && !c.done)c.timing.cross(c,elapsed,dt)
             if (!c.done && c.s >= (c.lap+1)*track.length) {
                 c.lap++
                 val time = elapsed + dt*(track.length*c.lap-c.prevS)/(c.s-c.prevS)
+                c.timing.lastLap=time-c.lastCross
                 c.best = min(c.best,time-c.lastCross)
                 c.lastCross = time
                 if (c.lap==laps) checkered = min(checkered,time)
@@ -130,6 +135,7 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
         ticks++
         order.sortWith(ranking)
         for ((i,c) in order.withIndex()) c.rank=i+1
+        for(c in cars)if(c.strategy.player)recordStop(c)
         for (i in 0 until cars.lastIndex) for (j in i+1 until cars.size) {
             val delta=cars[j].s-cars[i].s
             val pair=i*cars.size+j
@@ -207,6 +213,10 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
                     c.lastCross,c.best,c.form,c.commit)) it.writeDouble(v)
             }
             for(c in cars)c.strategy.write(it)
+            if(cars.any{c->c.strategy.enabled}) {
+                it.writeInt(objective)
+                for(c in cars){c.timing.write(it);c.duel.write(it);it.writeDouble(c.strategy.burst);it.writeBoolean(c.strategy.defending)}
+            }
         }
         return bytes.toByteArray()
     }
@@ -229,6 +239,10 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
                     require(c.s.isFinite() && c.v in 0.0..110.0 && abs(c.d)<24 && c.lap in 0..laps)
                 }
                 if(r.available()>0) for(c in cars)c.strategy.read(r)
+                if(r.available()>0){
+                    objective=r.readInt()
+                    for(c in cars){c.timing.read(r);c.duel.read(r);c.strategy.burst=r.readDouble();c.strategy.defending=r.readBoolean()}
+                }
                 require(r.available()==0)
                 order.sortWith(ranking)
                 order.forEachIndexed { i,c -> c.rank=i+1 }

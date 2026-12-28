@@ -43,7 +43,7 @@ class Game(val context:Context, career:Boolean=false) {
         val encoded=prefs.getString(slot,null) ?: return null
         val field=if(career) cup!!.field() else grid
         Race.restore(track,field,decode(encoded)).also {
-            if(career) require(it.seed==cup!!.raceSeed && cup!!.times!=null)
+            if(career) {require(it.seed==cup!!.raceSeed && cup!!.times!=null);it.objective=cup!!.target}
         }
     }.getOrNull()
     fun save(race:Race) {
@@ -156,13 +156,17 @@ class Session(val activity:Activity,state:Bundle?) {
         if(value>0) lastSpeed=value
         anchor=System.nanoTime(); speed.value=value
     }
+    @Synchronized fun burst(id:Int) {
+        val c=race.cars[id]
+        if(!c.done && !race.finished && c.strategy.burst(c.rank<=race.objective))game.save(race)
+    }
     @Synchronized fun command(id:Int) {
         if(!tactics || race.finished) return
         val before=speed.value
         play(0)
         val c=race.cars[id]
         val radio=prompt==id
-        if(radio) {prompt=-1;c.strategy.radio=true}
+        if(radio) {prompt=-1;c.strategy.radio=true;race.lockDuel(c)}
         Orders(activity,race,c,radio).open {
             game.save(race)
             if(active && (before>0 || radio)) play(if(radio)lastSpeed else before)

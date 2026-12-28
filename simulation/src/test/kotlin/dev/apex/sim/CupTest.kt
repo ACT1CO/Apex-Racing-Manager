@@ -14,6 +14,56 @@ class CupTest {
         cup.qualify(spa)
         return cup.start(spa)
     }
+    @Test fun pitStudyMatchesRace(){
+        val a=weekend()
+        val c=a.cars.first{it.strategy.player}
+        while(c.s<spa.length*1.68 && a.elapsed<240)a.step()
+        a.lockDuel(c)
+        val snapshot=a.save()
+        val study=PitStudy(spa,a.grid,snapshot,c.driver.id,c.duel.rival)
+        val st=c.strategy
+        val early=study.run(2,st.next,st.pace,st.energy,st.fuelMode,st.lift)!!
+        val late=study.run(3,st.next,st.pace,st.energy,st.fuelMode,st.lift)!!
+        assertNotEquals(early.gap,late.gap,0.001)
+        assertArrayEquals(snapshot,a.save())
+        assertNull(study.run(3,st.next,st.pace,st.energy,st.fuelMode,st.lift){false})
+        while(c.duel.settled<0 && a.elapsed<800)a.step()
+        val d=c.duel
+        assertTrue(d.exit>d.entry && d.settled>=d.exit)
+        assertEquals(early.rank,d.exitRank)
+        assertEquals(early.gap,d.after,0.00001)
+        assertEquals(early.netRank,c.rank)
+        val copy=Race.restore(spa,a.grid,a.save())
+        assertArrayEquals(a.save(),copy.save())
+        assertEquals(d.rival,copy.opponent(copy.cars[c.driver.id]).driver.id)
+        assertEquals(a.objective,copy.objective)
+    }
+    @Test fun shortOrderResumes(){
+        val a=weekend()
+        repeat(400){a.step()}
+        val c=a.cars.first{it.strategy.player}
+        val st=c.strategy
+        st.energy=Energy.RECOVER;st.pace=Pace.EASY
+        assertTrue(st.burst(false))
+        assertFalse(st.burst(true))
+        repeat(80){a.step()}
+        val copy=Race.restore(spa,a.grid,a.save())
+        assertEquals(Energy.ATTACK,copy.cars[c.driver.id].strategy.liveEnergy)
+        repeat(160){a.step();copy.step()}
+        assertEquals(Energy.RECOVER,st.liveEnergy)
+        assertEquals(Pace.EASY,st.livePace)
+        assertArrayEquals(a.save(),copy.save())
+        assertTrue(st.burst(true))
+        assertEquals(Energy.DEFEND,st.liveEnergy)
+    }
+    @Test fun oldCupRaceLoads(){
+        val r=weekend()
+        val bytes=r.save()
+        val telemetry=4+22*(8+4+64*8+3*4+6*8+1+9)
+        val old=Race.restore(spa,r.grid,bytes.copyOf(bytes.size-telemetry))
+        assertEquals(r.order.map{it.driver.id},old.order.map{it.driver.id})
+        assertTrue(old.cars.all{it.strategy.enabled && it.duel.rival<0})
+    }
     @Test fun factories() {
         val c=Cup(grid,2,435)
         val legacy=c.save().dropLast(12).toByteArray()

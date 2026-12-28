@@ -439,6 +439,8 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
             if(max(f.first,f.last)>100)GOLD else GREEN,SHEET))
         if(p.stop==c.plans[1-i].stop)row(Cell(s(R.string.stack),color=GOLD,fill=SHEET,size=14))
         hint(R.string.race_explain)
+        row(Cell("Борьба за P${c.target}   •   ${cash(c.bonus)}","Над карточками пилотов появятся кнопки атаки и защиты на 12 секунд. Они расходуют заряд и шины. Коснитесь панели с отрывом, чтобы сменить пилота.",BLUE,ACTIVE))
+        row(Cell("Радио инженера","Перед остановкой сравните два круга. «Инженер» применит рекомендованный круг с выбранными шинами. При изменении тактики прогноз пересчитается.",WHITE,SHEET))
         hint(R.string.plan_help)
         button(R.string.auto){calculate()}
         button(R.string.back_to_grid){go(Page.GRID)}
@@ -462,6 +464,30 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
                 if(hit)GREEN else GOLD,SHEET,19))
             row(*own.map{Cell(it.driver.name,s(R.string.driver_summary,it.strategy.startRank,it.rank,Cup.points(it.rank)),
                 it.driver.color,SHEET,16)}.toTypedArray())
+            for(car in own) {
+                val d=car.duel
+                if(d.settled<0 || d.rival !in r.cars.indices)continue
+                val rival=r.cars[d.rival]
+                val swing=d.after-d.before
+                val outcome=when {
+                    d.before<0 && d.after>=0 -> "Обгон в боксах"
+                    d.before>=0 && d.after<0 -> "Позиция потеряна"
+                    swing>=0 -> "Выигрыш времени"
+                    else -> "Потеря времени"
+                }
+                row(Cell("${car.driver.code} / ${rival.driver.code}   •   $outcome",
+                    "Круг ${d.lap}  •  выезд P${d.exitRank}  •  пит-лейн %.1f с\nДо остановки %+.1f с  →  после обеих %+.1f с\nИзменение отрыва %+.1f с".format(d.exit-d.entry,d.before,d.after,swing),
+                    if(swing>=0)GREEN else GOLD,SHEET,16))
+                val tip=when {
+                    d.waiting>0.2 -> "Ожидание %.1f с. Разведите остановки и проверьте очередь перед заездом.".format(d.waiting)
+                    d.traffic -> "Выезд в плотный трафик. Сравните соседние круги по радио."
+                    car.strategy.rubber<0.12 -> "Шины на пределе. Улучшите подвеску или выберите более жёсткий состав."
+                    car.strategy.charge>0.45 && car.rank>c.target -> "Остался заряд. В следующий раз попробуйте атаку перед длинной прямой."
+                    else -> "Бригада меняет шины за %.2f с. ".format(3.15-car.strategy.crew*0.32)+
+                        if(car.strategy.crew<4)"Тренировка сэкономит 0,32 с." else "Достигнут максимальный уровень."
+                }
+                row(Cell("Инженер   /   ${car.driver.name}",tip,BLUE,ACTIVE,14))
+            }
             action(s(R.string.take,cash(income+award))){
                 if(!c.complete && c.times!=null && r.seed==c.raceSeed) {
                     c.settle(r);game.store(true);go(Page.HOME)

@@ -83,6 +83,14 @@ class Frame(val track: Circuit, val grid: List<Driver>) {
     val rubber=IntArray(grid.size)
     val battery=IntArray(grid.size)
     val pace=IntArray(grid.size)
+    val rival=IntArray(grid.size){-1}
+    val gap=DoubleArray(grid.size)
+    val lapDelta=DoubleArray(grid.size)
+    val swing=DoubleArray(grid.size)
+    val notice=BooleanArray(grid.size)
+    val burst=IntArray(grid.size)
+    val defense=BooleanArray(grid.size)
+    val locked=BooleanArray(grid.size)
     val service=IntArray(grid.size)
     val pits=IntArray(grid.size)
     val ranks=IntArray(grid.size)
@@ -102,7 +110,19 @@ class Frame(val track: Circuit, val grid: List<Driver>) {
             steer[i]=atan(3.35*track.at(s).curvature).toFloat()
             val st=c.strategy
             tires[i]=st.tire; rubber[i]=(100*st.rubber).roundToInt()
-            battery[i]=(100*st.charge).roundToInt();pace[i]=st.pace.ordinal
+            battery[i]=(100*st.charge).roundToInt();pace[i]=st.livePace.ordinal
+            if(st.player){
+                val b=race.opponent(c)
+                rival[i]=b.driver.id;gap[i]=race.interval(c,b)
+                lapDelta[i]=if(c.timing.lastLap>0 && b.timing.lastLap>0 && c.lap==b.lap)
+                    b.timing.lastLap-c.timing.lastLap else Double.NaN
+                val d=c.duel
+                notice[i]=d.settled>=0 && race.elapsed-d.settled<16
+                swing[i]=d.after-d.before
+                burst[i]=ceil(st.burst).toInt()
+                defense[i]=if(st.burst>0)st.defending else c.rank<=race.objective
+                locked[i]=st.onLane || st.lift || c.done || st.charge<0.15
+            }
             service[i]=ceil(st.timer*10).toInt()
             pits[i]=if(st.onLane) -1 else st.stop
             speeds[i]=c.v; distances[i]=s; ranks[i]=c.rank; indices[c.rank-1]=i
