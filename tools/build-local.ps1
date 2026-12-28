@@ -32,7 +32,7 @@ $android=Join-Path $env:ANDROID_HOME 'platforms\android-36\android.jar'
 $gen=Join-Path $out 'gen'
 $classes=Join-Path $out 'classes'
 New-Item -ItemType Directory -Force $gen,$classes | Out-Null
-$manifest=(Get-Content -Raw -Encoding utf8 -LiteralPath 'app/src/main/AndroidManifest.xml').Replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">','<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apex.racing.preview" android:versionCode="3" android:versionName="0.2.0-preview"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>')
+$manifest=(Get-Content -Raw -Encoding utf8 -LiteralPath 'app/src/main/AndroidManifest.xml').Replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">','<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.apex.racing.preview" android:versionCode="4" android:versionName="0.3.0-preview"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>')
 [IO.File]::WriteAllText("$out\AndroidManifest.xml",$manifest)
 & "$bt\aapt2.exe" compile --dir app/src/main/res -o "$out\res.zip"
 Confirm-Step "Resources"

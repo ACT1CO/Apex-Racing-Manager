@@ -7,10 +7,10 @@ import dev.apex.sim.*
 import kotlinx.coroutines.*
 import kotlin.math.*
 
-enum class Page { HOME, SHOP, CALENDAR, TABLE, MORE, PICK, QUICK, PLAN, GRID, RESULTS, GUIDE, PRACTICE, AUTO }
+enum class Page { HOME, SHOP, CALENDAR, TABLE, MORE, PICK, QUICK, PLAN, GRID, RESULTS, GUIDE, PRACTICE, AUTO, BASE }
 data class Cell(val title:String,val detail:String="",val color:Int=WHITE,val fill:Int=FIELD,
                 val size:Int=15,val weight:Float=1f,val action:(()->Unit)?=null)
-data class Band(val cells:List<Cell> = emptyList(),val poster:Driver?=null)
+data class Band(val cells:List<Cell> = emptyList(),val poster:Driver?=null,val panel:Int=0)
 data class Office(val page:Page,val content:List<Band>,val nav:List<Cell>,val next:Cell?)
 val GOLD=0xffffb020.toInt()
 val ACTIVE=0xff143346.toInt()
@@ -48,6 +48,8 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
         awaiting=state?.getBoolean("awaiting")?:false
         if(page==Page.AUTO)page=Page.HOME
         load()
+        if(game.cup!=null && game.prefs.getInt("lesson",-1)==-1)
+            game.prefs.edit().putInt("lesson",cup.season*10+cup.index).apply()
     }
     private fun load() {
         game.career=game.cup!=null && page!=Page.QUICK && page!=Page.PICK && !(page==Page.RESULTS && quick)
@@ -73,6 +75,7 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
         if(busy)return true
         if(page==Page.HOME || page==Page.PICK && game.cup==null)return false
         if(page==Page.RESULTS)go(if(quick)Page.QUICK else Page.HOME)
+        else if(page==Page.BASE)go(Page.SHOP)
         else go(if(game.cup==null)Page.PICK else Page.HOME)
         return true
     }
@@ -127,6 +130,7 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
             Page.PLAN -> plan()
             Page.GRID -> grid()
             Page.SHOP -> garage()
+            Page.BASE -> facilities()
             Page.PRACTICE -> practice()
             Page.CALENDAR -> calendar()
             Page.TABLE -> table()
@@ -134,6 +138,10 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
             Page.MORE -> more()
             Page.GUIDE -> {
                 title(s(R.string.how_to))
+                if(game.cup!=null)row(Cell("Включить обучение","Показывать подсказки до конца текущего этапа",BLUE,ACTIVE){
+                    game.prefs.edit().putBoolean("coach",true).putInt("lesson",if(cup.complete)(cup.season+1)*10 else cup.season*10+cup.index).apply();go(Page.HOME)
+                })
+                row(Cell("База и исследования","Первый уровень доступен сразу. Для следующих постройте профильное здание и накопите 2, 4 или 6 очков исследований. Каждое здание приносит 1 ОИ за этап."))
                 names(R.array.guide).forEach {row(Cell("",it,fill=SHEET))}
             }
             Page.AUTO -> {title(s(R.string.working));poster(cup.pair[0]);hint(R.string.busy)}
@@ -182,6 +190,7 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
             row(Cell(s(R.string.goal,Cup(base,id,0).goal),color=GREEN,fill=SHEET))
             action(s(R.string.pick,leader.team)){
                 game.cup=Cup(base,id,System.nanoTime());game.career=true;game.team=id
+                game.prefs.edit().putInt("lesson",10).apply()
                 game.store(true);go(Page.HOME)
             }
             if(game.cup!=null)button(R.string.cancel_edit){back()}
@@ -211,7 +220,9 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
             hint(R.string.new_hint)
             action(s(R.string.new_season,c.season+1)) {c.nextSeason();game.store();go(Page.HOME)}
         } else {
+            if(c.times==null && c.canDevelop)coach(1,"Первый уикенд","Ваша цель — финишировать хотя бы одной машиной в топ-${c.target}. Зайдите в гараж. Там можно усилить обе машины и начать стройку.")
             poster(d)
+            row(Cell("База команды   →",if(c.construction>=0)"Строится • "+sites[c.construction] else "${c.built.count{it}} из 4 зданий   /   ${c.research} ОИ",BLUE,ACTIVE){go(Page.BASE)})
             row(Cell(s(R.string.team_goal,c.target),s(R.string.bonus,c.target,cash(c.bonus)),GOLD,SHEET,18))
             if(r!=null) {
                 if(r.finished)action(s(R.string.race_done)){go(Page.RESULTS)}
@@ -265,10 +276,50 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
         if(cup.times==null) {cup.qualify(game.track);game.store()}
         go(Page.GRID)
     }
+    private val sites=listOf("Моторный стенд","Аэротруба","Лаборатория шин","Академия команды")
+    private val branches=listOf("Двигатель","Аэродинамика","Подвеска","Механики и оба пилота")
+    private fun coach(step:Int,heading:String,detail:String) {
+        if(game.prefs.getBoolean("coach",true) && game.prefs.getInt("lesson",cup.season*10+cup.index)==cup.season*10+cup.index)
+            row(Cell("$step / 6    $heading",detail+"\nНажмите здесь, чтобы скрыть обучение.",BLUE,ACTIVE,16){
+                game.prefs.edit().putBoolean("coach",false).apply();refresh()
+            })
+    }
+    private fun facilities() {
+        val c=cup
+        title("База команды")
+        stats()
+        bands.add(Band(poster=c.pair.first(),panel=2))
+        row(Cell("Исследования   •   ${c.research} ОИ",
+            "За этап даётся 1 очко исследований и ещё по 1 за каждое здание. Стройка завершится после гонки. До квалификации можно заказать одно здание и одно улучшение.",GREEN,SHEET))
+        for(f in Facility.entries) {
+            val i=f.ordinal
+            val state=when {
+                c.built[i]->"Работает"
+                c.construction==i->"Строится"
+                c.complete || c.times!=null->"После этапа"
+                c.construction>=0->"Бригада занята"
+                c.cash<f.cost->"Не хватает "+cash(f.cost-c.cash)
+                else->"Строить  •  "+cash(f.cost)
+            }
+            val ready=!c.built[i] && c.construction<0 && !c.complete && c.times==null && c.cash>=f.cost
+            val buy:(()->Unit)?=if(!ready)null else ({
+                confirm(sites[i],"Строительство обойдётся в ${cash(f.cost)}. Останется ${cash(c.cash-f.cost)}.",android.R.string.ok){
+                    if(c.build(f)){game.store();refresh()}
+                }
+            })
+            row(Cell("0${i+1}   "+sites[i],branches[i]+"  •  уровни 2–4",WHITE,SHEET,16,1.55f,buy),
+                Cell(state,if(c.built[i])"+1 ОИ / этап" else if(ready)"До конца этапа" else cash(f.cost),if(ready)BLUE else if(c.built[i])GREEN else GOLD,if(ready)ACTIVE else SHEET,13,1f,buy))
+        }
+        action("В гараж   →"){go(Page.SHOP)}
+    }
     private fun garage() {
         val c=cup
         title(s(R.string.garage))
         stats()
+        bands.add(Band(poster=c.pair.first(),panel=1))
+        row(Cell("База   /   ${c.built.count{it}} из 4    →",if(c.construction>=0)"Строится • "+sites[c.construction] else "Строительство и исследования",BLUE,ACTIVE,16,1.6f){go(Page.BASE)},
+            Cell("${c.research} ОИ","+${c.yieldPerRace} / этап",GREEN,SHEET){go(Page.BASE)})
+        if(c.canDevelop)coach(2,"Подготовьте машину","Если бюджет позволяет, улучшите двигатель и постройте моторный стенд. Затем откройте практику.")
         hint(when{c.canDevelop->R.string.garage_rule;c.times!=null || c.complete->R.string.garage_lock;else->R.string.done_work})
         if(!c.complete && saved==null) {
             if(c.times==null)action(s(R.string.qualify)){qualify()}
@@ -279,7 +330,7 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
                 go(Page.PRACTICE)
             })
         }
-        if(c.canDevelop)partners()
+        
         val drivers=c.field().filter{it.teamId==c.team}
         val effects=names(R.array.effects)
         for(u in Upgrade.entries) {
@@ -291,26 +342,38 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
             val level=c.levels[i]
             val name=names(R.array.upgrades)[i]+if(i>=4)"   /   "+drivers[i-4].name else ""
             val cost=c.price(u)
-            val ok=c.canDevelop && level<4 && cost<=c.cash
+            val ok=c.canDevelop && level<4 && cost<=c.cash && c.unlocked(u) && c.research>=c.needs(u)
             val price=when{
                 level==4->s(R.string.maxed)
                 !c.canDevelop->s(R.string.level,level)
+                !c.unlocked(u)->sites[c.site(u).ordinal]+" →"
+                c.research<c.needs(u)->"Нужно ${c.needs(u)} ОИ"
                 c.cash<cost->s(R.string.short_cash,cash(cost-c.cash))
                 else->cash(cost)
             }
-            val purchase:(()->Unit)?=if(!ok)null else ({
-                confirm(s(R.string.buy_title,name,cash(cost)),s(R.string.left_over,cash(c.cash-cost)),R.string.buy) {
-                    if(c.buy(u)) {game.store();go(Page.HOME)}
+            fun metric(n:Int)=when(i) {
+                0->"+${4*n} мощн."
+                1->"+${3*n} повороты"
+                2->"−${6*n}% износ"
+                3->"%.2f с".format(3.15-0.32*n)
+                else->"+${4*n} темп"
+            }
+            val change=if(level<4)"${metric(level)}  →  ${metric(level+1)}" else metric(level)
+            val purchase:(()->Unit)?=if(!c.unlocked(u) && level<4 && c.canDevelop)({go(Page.BASE)}) else if(!ok)null else ({
+                confirm(s(R.string.buy_title,name,cash(cost)),change+"\n"+s(R.string.left_over,cash(c.cash-cost))+"\nОстанется ОИ • ${c.research-c.needs(u)}",R.string.buy) {
+                    if(c.buy(u)) {game.store();refresh()}
                 }
             })
-            row(Cell(name,effects[i],WHITE,SHEET,16,2.1f,purchase),
-                Cell(price,if(c.canDevelop)s(R.string.level,level)else "",if(ok)BLUE else MUTE,if(ok)ACTIVE else SHEET,14,1f,purchase))
+            val progress="▰".repeat(level)+"▱".repeat(4-level)
+            row(Cell(name,progress+"   "+change+"\n"+effects[i],WHITE,SHEET,16,2.1f,purchase),
+                Cell(price,if(level in 1..3) "Ур. $level • ${c.needs(u)} ОИ" else s(R.string.level,level),if(ok)BLUE else MUTE,if(ok)ACTIVE else SHEET,14,1f,purchase))
         }
     }
 
     private fun practice() {
         val c=cup
         title(s(R.string.setup_title))
+        coach(3,"Сравните крылья","Выберите вариант с лучшим средним временем. Квалификация закрепит настройки и определит места на старте.")
         hint(R.string.practice_intro)
         val runs=c.practice(game.track)
         val fastest=runs.minOf{it.average()}
@@ -339,6 +402,7 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
     }
     private fun grid() {
         title(s(R.string.qual_title))
+        coach(4,"Стартовая решётка","Нажмите на своего пилота, чтобы выбрать шины и круг остановки. P1 стартует первым.")
         gridPair()
         hint(R.string.grid_hint)
         action(s(R.string.to_plan)){go(Page.PLAN)}
@@ -362,6 +426,7 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
                 "${pl.start.letter}   →   ${pl.stop}   →   ${pl.next.letter}",if(i==j)BLUE else WHITE,
                 if(i==j)ACTIVE else FIELD,15){pilot=j;refresh()}
         }.toTypedArray())
+        coach(5,"Разведите пит-стопы","Нажмите на имя для смены пилота. Оставьте первому S → 2 → H, второму M → 3 → M. В гонке нажмите на карточку пилота внизу, чтобы изменить темп или вызвать его в боксы.")
         val tyres=names(R.array.tires)
         label(R.string.tires1)
         row(*Rubber.entries.map{select(tyres[it.ordinal],p.start==it){update(p.copy(start=it))}}.toTypedArray())
@@ -387,6 +452,8 @@ class Director(private val a:Activity,state:Bundle?,val refresh:()->Unit) {
         val career=game.career
         if(career) {
             val c=cup
+            coach(6,"Получите выплату","Заберите деньги внизу экрана. Завершится стройка и начислятся очки исследований. На следующем этапе откройте гараж для новых разработок.")
+            row(Cell("+${c.yieldPerRace+if(c.construction>=0)1 else 0} ОИ",if(c.construction>=0)"Откроется • "+sites[c.construction] else "Исследования за гонку",GREEN,SHEET))
             val hit=own.first().rank<=c.target
             val result=c.report(r)
             val income=result.sponsor

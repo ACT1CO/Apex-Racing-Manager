@@ -10,7 +10,7 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
     private val paceNames=session.game.names(R.array.pace_names)
     private val f=session.frame
     private val cam=f.camera
-    private val art=TrackArt(f.track,Dynamics(f.track))
+    private val art=TrackArt(f.track,Dynamics(f.track),f.grid)
     private val turns=f.track.turns.mapIndexed { i,s ->
         f.track.pose(s,0.0,dev.apex.sim.Pose()) to "T${i+1}"
     }
@@ -131,8 +131,16 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
             else -> hit(x,y)?.let(::choose)
         }
     }
+    private var initialView=true
     override fun onSizeChanged(width:Int,height:Int,oldWidth:Int,oldHeight:Int) {
-        synchronized(f){cam.resize(width,height,dpi)}
+        synchronized(f){
+            cam.resize(width,height,dpi)
+            if(initialView && width>0 && height>0){
+                initialView=false
+                cam.select(cam.selected,f)
+                cam.scale=max(cam.fit,min(width,height)/98f)
+            }
+        }
         firstRow=firstRow.coerceIn(0,22-rows)
     }
     override fun onDraw(canvas:Canvas) {
@@ -145,6 +153,7 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
         lastTime=now; frames++
         if(now-fpsAt>=1_000_000_000L){lastFps=frames;frames=0;fpsAt=now}
         underlay?.paint(canvas,art)
+        if(underlay==null){art.world(canvas,cam);art.scenery.draw(canvas,cam,false);canvas.restore()}
         art.marks(canvas,cam)
         art.overlay(canvas,session)
         canvas.save();canvas.scale(dpi,dpi)
@@ -188,7 +197,7 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
                 dot(x,y,5.6f,Color.argb(alpha,9,13,18))
                 dot(x,y,4.2f,Color.argb(alpha,Color.red(d.color),Color.green(d.color),Color.blue(d.color)))
             }
-            if(cam.carAlpha>=1 && (session.hidden || cam.scale/dpi>14))continue
+            if(cam.carAlpha>=1 && (session.hidden || cam.scale/dpi>14 || f.pits[i]==-1 && i!=cam.selected))continue
             val title=names[i][f.ranks[i]-1]
             val bw=50f
             val left=(x-bw/2).coerceIn(2f,w-bw-2)
@@ -249,7 +258,13 @@ class RaceBoard(val session:Session,private val underlay:Underlay?=null):Draw(se
             val i=cam.selected
             box(w-133,top+40,126f,45f,0xec151922.toInt())
             label("P${f.ranks[i]}  ${f.grid[i].name}",w-16,top+53,12f,WHITE,2,true,111f)
-            label(context.getString(R.string.speed,(f.speeds[i]*3.6).roundToInt()),w-16,top+72,15f,BLUE,2,true)
+            val service=f.service[i]
+            val speed=when {
+                service>0 -> "Шины   ${service/10},${service%10} с"
+                f.pits[i]==-1 && f.speeds[i]<0.1 -> "Ждёт выезда"
+                else -> context.getString(R.string.speed,(f.speeds[i]*3.6).roundToInt())
+            }
+            label(speed,w-16,top+72,15f,if(service>0)GOLD else BLUE,2,true,112f)
         }
         if(promptVisible()) {
             chip(w/2-120,promptY,240f,44f,

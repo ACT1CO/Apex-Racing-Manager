@@ -83,6 +83,7 @@ class Frame(val track: Circuit, val grid: List<Driver>) {
     val rubber=IntArray(grid.size)
     val battery=IntArray(grid.size)
     val pace=IntArray(grid.size)
+    val service=IntArray(grid.size)
     val pits=IntArray(grid.size)
     val ranks=IntArray(grid.size)
     val indices=IntArray(grid.size)
@@ -97,11 +98,12 @@ class Frame(val track: Circuit, val grid: List<Driver>) {
             val s=c.prevS+(c.s-c.prevS)*alpha
             val d=c.prevD+(c.d-c.prevD)*alpha
             val p=track.pose(s,d,poses[i])
-            p.angle+=atan2(c.d-c.prevD, max(0.1,c.s-c.prevS))
+            p.angle+=c.yaw
             steer[i]=atan(3.35*track.at(s).curvature).toFloat()
             val st=c.strategy
             tires[i]=st.tire; rubber[i]=(100*st.rubber).roundToInt()
             battery[i]=(100*st.charge).roundToInt();pace[i]=st.pace.ordinal
+            service[i]=ceil(st.timer*10).toInt()
             pits[i]=if(st.onLane) -1 else st.stop
             speeds[i]=c.v; distances[i]=s; ranks[i]=c.rank; indices[c.rank-1]=i
         }

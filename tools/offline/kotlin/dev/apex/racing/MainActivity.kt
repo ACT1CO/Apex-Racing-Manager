@@ -88,7 +88,7 @@ class MainActivity:Activity() {
         val body=line(true).apply {setPadding(0,0,0,px(15))}
         for(b in office.content) {
             val d=b.poster
-            val v=if(d!=null)Poster(director.game).apply{driver=d} else strip(b.cells)
+            val v=if(d!=null)Poster(director.game).apply{driver=d;panel=b.panel} else strip(b.cells)
             body.addView(v,LinearLayout.LayoutParams(-1,if(d!=null)px(201) else -2).apply{
                 topMargin=px(if(b.cells.size==1 && b.cells[0].fill==BG)6 else 9)
             })

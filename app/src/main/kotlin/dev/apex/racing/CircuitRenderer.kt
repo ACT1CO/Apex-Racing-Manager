@@ -29,12 +29,13 @@ private class Strip(track:Circuit, first:Int, last:Int, val pit:Boolean=false) {
         for(i in first..last) {
             val a=track[i]
             val s=i*track.ds
-            val offset=if(pit) track.pit.lateral(s) else 0.0
+            val apron=if(pit && abs(s-track.pit.stall(5))<=86)2.75 else 0.0
+            val offset=if(pit) track.pit.lateral(s)+sign(track.pit.offset)*apron else 0.0
             val x=(a.p.x+offset*a.nx).toFloat()
             val y=(a.p.y+offset*a.ny).toFloat()
             left=min(left,x);right=max(right,x)
             top=min(top,y);bottom=max(bottom,y)
-            val b=if(pit) 4f else a.p.width.toFloat()/2
+            val b=if(pit) 4f+apron.toFloat() else a.p.width.toFloat()/2
             for(sign in -1..1 step 2){
                 data[at++]=x;data[at++]=y
                 data[at++]=(sign*a.nx).toFloat();data[at++]=(sign*a.ny).toFloat()

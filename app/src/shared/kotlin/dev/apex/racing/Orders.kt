@@ -57,6 +57,18 @@ class Orders(private val a:Activity,private val race:Race,private val car:Car,pr
             choices(a.resources.getStringArray(R.array.tires).toList(),next.ordinal){next=Rubber.entries[it]}
             if(current!=lap)choices(listOf(s(R.string.cmd_box)),-1){lap=current}
         }
+        if(!st.onLane) {
+            val lapsLeft=max(0.0,(if(lap>0)lap else race.laps)-car.s/race.track.length)
+            val balance=st.rubber-lapsLeft*pace.wear*(1-0.06*st.preservation)/st.tire.life
+            val advice=when {
+                balance<0 -> "Шины могут закончиться раньше цели. Снизьте темп или заезжайте раньше."
+                st.temperature>108 -> "Шины перегреты. Выберите мягкий темп."
+                st.charge<0.18 -> "Мало энергии. Включите «Заряд» до следующей атаки."
+                balance>0.25 && st.charge>0.4 -> "Есть запас резины и заряда. Попробуйте атаковать на прямой."
+                else -> "Держите обычный темп. Оставьте заряд на обгон."
+            }
+            col.addView(label("Прогноз остатка шин • ${(balance*100).roundToInt()}%\n$advice",if(balance<0)GOLD else GREEN))
+        }
         col.addView(label(s(R.string.cmd_pace)))
         choices(a.resources.getStringArray(R.array.pace_names).toList(),pace.ordinal){pace=Pace.entries[it]}
         col.addView(label(s(R.string.cmd_ers,(100*st.charge).roundToInt())))

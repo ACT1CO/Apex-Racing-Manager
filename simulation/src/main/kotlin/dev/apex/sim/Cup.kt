@@ -14,6 +14,9 @@ enum class Setup(val power:Int,val corner:Int) {
 enum class Upgrade(val cost:Int) {
     ENGINE(1600), AERO(1600), TYRES(1150), CREW(850), FIRST(1000), SECOND(1000)
 }
+enum class Facility(val cost:Int) {
+    DYNO(1000), TUNNEL(1200), LAB(900), ACADEMY(800)
+}
 data class RoundResult(val order:List<Int>, val earned:Int, val sponsor:Int, val award:Int)
 data class Projection(val first:Int,val last:Int,val pitLoss:Double,val total:Double,val rejoins:Int)
 
@@ -36,6 +39,11 @@ class Cup(val base:List<Driver>,val team:Int,val seed:Long) {
                     val order=List(base.size){r.readInt()}
                     require(order.sorted()==base.indices.toList())
                     history.add(RoundResult(order,r.readInt(),r.readInt(),r.readInt()))
+                }
+                if(r.available()>0) {
+                    research=r.readInt();construction=r.readInt()
+                    built.indices.forEach {built[it]=r.readBoolean()}
+                    require(construction in -1..built.lastIndex && research>=0)
                 }
                 require(cash>=0 && season>=1 && levels.all{it in 0..4} && sponsor in 0..1)
             }
@@ -77,10 +85,25 @@ class Cup(val base:List<Driver>,val team:Int,val seed:Long) {
     val bonus get()=bonusFor(sponsor)
     val seasonReward get()=if(!complete)0 else if(won)3000 else 1000
     val canDevelop get()=times==null && !worked && !complete
+    val built=BooleanArray(Facility.entries.size)
+    var construction=-1
+        private set
+    var research=0
+        private set
+    val yieldPerRace get()=1+built.count{it}
+    fun site(u:Upgrade)=Facility.entries[min(3,u.ordinal)]
+    fun needs(u:Upgrade)=levels[u.ordinal]*2
+    fun unlocked(u:Upgrade)=levels[u.ordinal]==0 || built[site(u).ordinal]
+    fun build(f:Facility):Boolean {
+        if(times!=null || complete || construction>=0 || built[f.ordinal] || cash<f.cost)return false
+        cash-=f.cost
+        construction=f.ordinal
+        return true
+    }
     fun price(u:Upgrade)=u.cost+levels[u.ordinal]*330
     fun buy(u:Upgrade):Boolean {
-        if(!canDevelop || levels[u.ordinal]>=4 || cash<price(u))return false
-        cash-=price(u);levels[u.ordinal]++;worked=true
+        if(!canDevelop || !unlocked(u) || research<needs(u) || levels[u.ordinal]>=4 || cash<price(u))return false
+        research-=needs(u);cash-=price(u);levels[u.ordinal]++;worked=true
         return true
     }
     fun contract(id:Int) {
@@ -190,6 +213,8 @@ class Cup(val base:List<Driver>,val team:Int,val seed:Long) {
     fun settle(r:Race):RoundResult {
         val result=report(r)
         cash+=result.sponsor+result.award
+        if(construction>=0) {built[construction]=true;construction=-1}
+        research+=yieldPerRace
         history.add(result)
         times=null;worked=false;setup=Setup.BALANCED
         cash+=seasonReward
@@ -211,6 +236,7 @@ class Cup(val base:List<Driver>,val team:Int,val seed:Long) {
                 h.order.forEach(out::writeInt)
                 out.writeInt(h.earned);out.writeInt(h.sponsor);out.writeInt(h.award)
             }
+            out.writeInt(research);out.writeInt(construction);built.forEach(out::writeBoolean)
         }
         return buf.toByteArray()
     }

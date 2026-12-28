@@ -22,6 +22,9 @@ class Car(val driver: Driver, start: Double, laps: Int) {
     var action = Action.LINE
     var rank = driver.id+1
     val done get() = finish.isFinite()
+    val yaw get()=atan2(d-prevD,max(0.1,s-prevS)).let {
+        if(strategy.onLane)it.coerceIn(-0.19,0.19) else it
+    }
     var nextD = d
     var nextS = s
     var nextV = 0.0
@@ -88,6 +91,23 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
             c.nextS = c.s + 0.5*(c.v+c.nextV)*dt/arc
             if(c.strategy.enabled) c.strategy.guide(c,track,dt)
         }
+        // Keep the second driver upstream until the team has released the first.
+        for(c in cars) if(c.strategy.onLane && !c.strategy.serviced) {
+            val p=track.pit
+            val remaining=c.strategy.stop*track.length+p.stall(c.driver.teamId)-c.s
+            if(remaining in 11.99..36.0 && cars.any { b ->
+                b!==c && b.driver.teamId==c.driver.teamId && b.strategy.onLane &&
+                    track.gap(b.s-c.s) in 0.00001..(remaining+10)
+            }) {
+                val limit=max(0.0,remaining-12)
+                if(c.nextS>c.s+limit) {c.nextS=c.s+limit;c.nextV=0.0;c.nextD=p.offset}
+            }
+        }
+        for(c in cars) if(c.strategy.onLane && c.strategy.serviced && abs(c.d-track.pit.apron)<0.01) {
+            if(cars.any { b -> b!==c && b.strategy.onLane && abs(track.gap(b.s-c.s))<7.599 }) {
+                c.nextV=0.0;c.nextS=c.s;c.nextD=c.d
+            }
+        }
         resolveTraffic()
         for (c in cars) {
             c.prevD=c.d; c.prevS=c.s
@@ -126,10 +146,10 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
     /** Work in unwrapped distance, including pairs that straddle the timing line.
      * Reserve lateral clearance before a pass. Propagate a queue back through the field. */
     private fun resolveTraffic() {
-        val clearance = 3.15
+        val roadClearance = 3.15
         // Frenet distance overstates physical separation on the inside of a hairpin.
         // Leave room for the shorter inside arc and the rotated corners of the body.
-        val length = 10.6
+        val roadLength = 10.6
         for (iteration in cars.indices) {
             var changed = false
             for (i in 0 until cars.lastIndex) for (j in i+1 until cars.size) {
@@ -138,13 +158,27 @@ class Race(val track: Circuit, val grid: List<Driver>, val laps: Int=3,
                 if (abs(gap)>16.0) continue
                 val rear = if (gap>0) x else y
                 val front = if (gap>0) y else x
+                val bothPit=x.strategy.onLane && y.strategy.onLane
+                val parked=bothPit && ((abs(x.d)>21.4 && x.nextS==x.s) || (abs(y.d)>21.4 && y.nextS==y.s))
+                if(bothPit && !parked && abs(gap)<7.599 &&
+                    abs(front.d-rear.d)>=roadClearance) {
+                    if(rear.nextS>rear.s){rear.nextS=rear.s;rear.nextV=0.0;changed=true}
+                }
+                val singleFile=bothPit && !parked && abs(gap)>=7.599
+                val clearance=if(singleFile) 30.0 else roadClearance
                 if (abs(front.nextD-rear.nextD)>=clearance && abs(front.d-rear.d)>=clearance) continue
                 // Cars are initially 8 m apart. Open the larger interval progressively.
+                val length=if(x.strategy.onLane && y.strategy.onLane) 7.6 else roadLength
                 val desired=min(length,abs(gap)+0.7*dt)
                 val allowed = abs(gap)+(front.nextS-front.s)-desired
                 if (abs(gap)<length-1e-6 && abs(front.d-rear.d)>=clearance) {
                     if (abs(front.nextD-rear.nextD)<clearance) {
-                        rear.nextD=rear.d; front.nextD=front.d
+                        for(car in arrayOf(rear,front)) {
+                            if(car.strategy.onLane && abs(car.d)>14 && abs(car.nextD)<abs(car.d)) {
+                                car.nextS=car.s;car.nextV=0.0
+                            }
+                            car.nextD=car.d
+                        }
                         changed=true
                     }
                 } else if (rear.nextS-rear.s>allowed+1e-8) {

@@ -47,7 +47,7 @@ class CanvasRace(private val session:Session):Underlay,Parts {
         surface=canvas
         val f=session.frame;val cam=f.camera
         val q=cam.scale/cam.density
-        canvas.drawColor(if(q>0.42)0xff284f40.toInt() else 0xff101b21.toInt())
+        canvas.drawColor(if(q>0.42)when(f.track.id.substringBefore('-')){"uae"->0xffb49e7c.toInt();"netherlands"->0xff948e5d.toInt();"italy"->0xff486f43.toInt();"brazil"->0xff426e50.toInt();"hungary"->0xff737f48.toInt();else->0xff315c42.toInt()} else 0xff101b21.toInt())
         art.world(canvas,cam)
         if(q<0.44) {
             paint.strokeWidth=cam.mapWidth+3/q;paint.color=0xff0a1016.toInt()
@@ -55,6 +55,7 @@ class CanvasRace(private val session:Session):Underlay,Parts {
             paint.strokeWidth=cam.mapWidth;paint.color=0xff75818e.toInt()
             canvas.drawPath(art.center,paint)
         } else {
+            art.scenery.draw(canvas,cam,true)
             val w=cam.w/2/cam.scale; val h=cam.h/2/cam.scale
             visible.set(cam.x-w,cam.y-h,cam.x+w,cam.y+h)
             for(i in 0..2) {

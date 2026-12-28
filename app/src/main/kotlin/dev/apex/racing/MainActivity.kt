@@ -59,7 +59,7 @@ class MainActivity:ComponentActivity() {
                                     verticalArrangement=Arrangement.spacedBy(9.dp)) {
                                     items(model.content){b->
                                         val d=b.poster
-                                        if(d!=null) AndroidView(factory={Poster(director.game)},update={it.driver=d},
+                                        if(d!=null) AndroidView(factory={Poster(director.game)},update={it.driver=d;it.panel=b.panel},
                                             modifier=Modifier.fillMaxWidth().height(201.dp))
                                         else Cards(b.cells)
                                     }

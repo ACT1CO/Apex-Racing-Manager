@@ -25,6 +25,12 @@ data class Point(val x: Double, val y: Double, val z: Double, val width: Double,
                  val grip: Double, val wear: Double)
 data class Pit(val entry: Double, val exit: Double, val box: Double,
                val offset: Double, val blend: Double) {
+    fun stall(team:Int)=box.coerceIn(entry+blend+86,exit-blend-86)+(team-5)*14.0
+    val apron get()=offset+sign(offset)*5.5
+    fun lane(s:Double,team:Int):Double {
+        val u=(1-abs(s-stall(team))/9).coerceIn(0.0,1.0)
+        return lateral(s)+(apron-offset)*u*u*(3-2*u)
+    }
     fun lateral(s: Double): Double {
         val t = (min(s - entry, exit - s) / blend).coerceIn(0.0,1.0)
         return offset * t*t*(3-2*t)

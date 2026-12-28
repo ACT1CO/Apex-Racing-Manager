@@ -14,11 +14,41 @@ class CupTest {
         cup.qualify(spa)
         return cup.start(spa)
     }
+    @Test fun factories() {
+        val c=Cup(grid,2,435)
+        val legacy=c.save().dropLast(12).toByteArray()
+        assertEquals(0,Cup.restore(grid,legacy).research)
+        assertTrue(c.build(Facility.DYNO))
+        assertFalse(c.build(Facility.LAB))
+        assertTrue(c.buy(Upgrade.ENGINE))
+        assertFalse(c.unlocked(Upgrade.ENGINE))
+        val saved=Cup.restore(grid,c.save())
+        assertEquals(0,saved.construction)
+        saved.qualify(spa)
+        val race=saved.start(spa)
+        while(!race.finished && race.elapsed<1000)race.step()
+        saved.settle(race)
+        val next=Cup.restore(grid,saved.save())
+        assertTrue(next.unlocked(Upgrade.ENGINE))
+        assertEquals(2,next.research)
+        assertFalse(next.build(Facility.DYNO))
+        val second=circuit(next.event)
+        next.qualify(second)
+        val r=next.start(second)
+        while(!r.finished && r.elapsed<1000)r.step()
+        next.settle(r)
+        assertTrue(next.buy(Upgrade.ENGINE))
+        assertEquals(2,next.levels[0])
+        assertEquals(2,next.research)
+    }
+    @Test fun massStop(){
+        runCup(2,7419,false,true)
+    }
     @Test fun career()=runCup(2,1111,true)
     @Test fun fullGridTraffic() {
         for(team in 0..10)runCup(team,562703L+team*3,false)
     }
-    private fun runCup(team:Int,seed:Long,develop:Boolean) {
+    private fun runCup(team:Int,seed:Long,develop:Boolean,mass:Boolean=false) {
         var cup=Cup(grid,team,seed)
         for(event in Round.entries) {
             assertEquals(event,cup.event)
@@ -39,6 +69,7 @@ class CupTest {
             cup=Cup.restore(grid,bytes)
             assertArrayEquals(bytes,cup.save())
             val r=cup.start(t)
+            if(mass)r.cars.forEach{it.strategy.request(2,Rubber.HARD)}
             assertEquals(cup.startingOrder,r.order.map{it.driver.id})
             assertEquals(0,r.passes)
             val before=cup.cash
@@ -47,8 +78,14 @@ class CupTest {
                 r.step()
                 for((i,c) in r.cars.withIndex()) {
                     val p=t.pose(c.s,c.d,poses[i])
+                    if(c.strategy.onLane)p.angle+=c.yaw
+                    if(c.strategy.timer>0) {
+                        assertEquals(t.pit.apron,c.d,0.051)
+                        assertEquals(t.pit.stall(c.driver.teamId),c.s-c.strategy.stop*t.length,0.001)
+                        assertEquals(0.0,c.v,0.0)
+                    }
                     check(c.s>=c.prevS-1e-8 && c.v in 0.0..110.0)
-                    check(abs(c.d)<=(if(c.strategy.onLane) 17.0 else 7.0)) {
+                    check(abs(c.d)<=(if(c.strategy.onLane) abs(t.pit.apron)+0.01 else 7.0)) {
                         "$event off road t=${r.elapsed} ${c.driver.code} ${c.s},${c.d}"
                     }
                     check(c.strategy.rubber in 0.0..1.0 && c.strategy.charge in 0.0..1.0)

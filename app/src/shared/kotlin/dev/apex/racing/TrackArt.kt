@@ -6,7 +6,8 @@ import dev.apex.sim.*
 import kotlin.math.*
 
 /** Caches paths for the timing line, curbs, pit road and the ideal line. */
-class TrackArt(val track:Circuit, physics:Dynamics) {
+class TrackArt(val track:Circuit, physics:Dynamics,grid:List<Driver>) {
+    val scenery=Surroundings(track,grid)
     val center=Path()
     private val colors=intArrayOf(0xff22d39a.toInt(),0xffffb020.toInt(),0xffff3045.toInt(),0xff22c7ff.toInt())
     private val lines=Array(4){Path()}
@@ -52,7 +53,7 @@ class TrackArt(val track:Circuit, physics:Dynamics) {
             val s=i.toDouble()
             val offset=p.lateral(s)
             pit.to(s,offset,i==p.entry.toInt())
-            if(s>=p.entry+p.blend && s<=p.exit-p.blend) pitEdge.to(s,offset+sign(p.offset)*4,pitEdge.isEmpty)
+            if(s>=p.entry+p.blend && s<=p.exit-p.blend) pitEdge.to(s,offset+sign(p.offset)*2.5,pitEdge.isEmpty)
         }
         for(i in -7..6) {
             stripe.to(0.0,i.toDouble(),true); stripe.to(0.0,i+0.5)

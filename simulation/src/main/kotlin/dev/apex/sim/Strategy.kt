@@ -58,7 +58,7 @@ class Strategy {
         require(!onLane && lap in 1 until Cup.LAPS)
         stop=lap;next=compound;radio=false
     }
-    fun box(c:Car,p:Pit)=p.box+(c.driver.teamId-5)*9.0
+    fun box(c:Car,p:Pit)=p.stall(c.driver.teamId)
     fun prepare(c:Car,t:Circuit,lead:Car?,dist:Double) {
         val x=c.s-stop*t.length
         if(stop>0 && x>=t.pit.entry) onLane=true
@@ -101,12 +101,13 @@ class Strategy {
         } else c.nextV=min(c.nextV,cap)
         c.nextS=c.s+(c.v+c.nextV)*0.5*dt
         if(!onLane) return
-        if(!serviced) c.nextS=min(c.nextS,stop*t.length+box(c,p))
+        if(!serviced) c.nextS=max(c.s,min(c.nextS,stop*t.length+box(c,p)))
         // Yield at the merge when a car on the racing surface prevents lateral return.
-        if(serviced && abs(c.d)>abs(p.lateral(x))+1.0 && abs(c.d)>5.0) {
+        if(serviced && abs(c.d)>abs(p.lane(x,c.driver.teamId))+1.0 && abs(c.d)>5.0) {
             c.nextS=c.s;c.nextV=0.0
         }
-        val desired=p.lateral(c.nextS-stop*t.length)
+        // Older saves can be paused at a stall farther along the pit road.
+        val desired=if(!serviced && x>=box(c,p)) p.apron else p.lane(c.nextS-stop*t.length,c.driver.teamId)
         c.nextD=c.d+(desired-c.d).coerceIn(-dt*8,dt*8)
     }
     fun update(c:Car,t:Circuit,dt:Double) {
@@ -122,6 +123,7 @@ class Strategy {
         val x=c.s-stop*t.length
         if(!serviced && x>=box(c,t.pit)-0.00001) {
             c.v=0.0
+            if(abs(c.d-t.pit.apron)>0.05)return
             if(timer<=0) timer=3.15-crew*0.32
             timer=max(0.0,timer-dt)
             if(timer<0.00001) {
